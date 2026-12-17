@@ -6,20 +6,16 @@
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
 <style>
-    /* SEGURANÇA: Dificulta seleção de texto para evitar cópias não autorizadas do layout */
     body {
         -webkit-user-select: none;
         -moz-user-select: none;
         -ms-user-select: none;
         user-select: none;
     }
-    
-    /* Permite seleção APENAS nos inputs e na barra de pesquisa do select2 para não quebrar a edição */
     input, textarea, select, .select2-container, .select2-search__field { 
         user-select: auto !important; 
         -webkit-user-select: auto !important; 
     }
-
     .form-container {
         max-width: 800px;
         margin: 0 auto;
@@ -48,25 +44,10 @@
         margin-top: 0;
         margin-bottom: 20px;
     }
-    .form-group {
-        margin-bottom: 15px;
-    }
-    .form-row {
-        display: flex;
-        gap: 15px;
-        margin-bottom: 15px;
-    }
-    .form-row .form-group {
-        flex: 1;
-        margin-bottom: 0;
-    }
-    label {
-        display: block;
-        font-size: 13px;
-        color: #bbb;
-        margin-bottom: 6px;
-        font-weight: 500;
-    }
+    .form-group { margin-bottom: 15px; }
+    .form-row { display: flex; gap: 15px; margin-bottom: 15px; }
+    .form-row .form-group { flex: 1; margin-bottom: 0; }
+    label { display: block; font-size: 13px; color: #bbb; margin-bottom: 6px; font-weight: 500; }
     input[type="text"], input[type="date"], select {
         width: 100%;
         padding: 12px 15px;
@@ -79,13 +60,8 @@
         outline: none;
         transition: border-color 0.2s;
     }
-    input[type="text"]:focus, input[type="date"]:focus, select:focus {
-        border-color: #0056b3;
-    }
-    input[type="file"] {
-        color: #ccc;
-        font-size: 13px;
-    }
+    input[type="text"]:focus, input[type="date"]:focus, select:focus { border-color: #0056b3; }
+    input[type="file"] { color: #ccc; font-size: 13px; }
     .select2-container .select2-selection--single {
         height: 43px !important;
         background-color: #1e1e24 !important;
@@ -93,22 +69,10 @@
         border-radius: 6px !important;
         padding-top: 8px !important;
     }
-    .select2-container--default .select2-selection--single .select2-selection__arrow {
-        top: 9px !important;
-    }
-    .select2-dropdown {
-        background-color: #2a2a35 !important;
-        border: 1px solid #444 !important;
-        color: #fff !important;
-    }
-    .select2-results__option {
-        color: #ccc !important;
-        padding: 10px !important;
-    }
-    .select2-results__option--highlighted {
-        background-color: #0056b3 !important;
-        color: #fff !important;
-    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow { top: 9px !important; }
+    .select2-dropdown { background-color: #2a2a35 !important; border: 1px solid #444 !important; color: #fff !important; }
+    .select2-results__option { color: #ccc !important; padding: 10px !important; }
+    .select2-results__option--highlighted { background-color: #0056b3 !important; color: #fff !important; }
     .btn-atualizar {
         width: 100%;
         padding: 16px;
@@ -122,14 +86,31 @@
         transition: background 0.2s, transform 0.1s;
         box-shadow: 0 4px 15px rgba(40,167,69,0.3);
     }
-    .btn-atualizar:hover:not(:disabled) {
-        background-color: #218838;
-        transform: translateY(-1px);
+    .btn-atualizar:hover:not(:disabled) { background-color: #218838; transform: translateY(-1px); }
+    .btn-atualizar:disabled { opacity: 0.7; cursor: not-allowed; }
+    .origem-box {
+        border: 1px solid #ffc107;
+        background: rgba(255, 193, 7, 0.06);
     }
-    .btn-atualizar:disabled {
-        opacity: 0.7;
-        cursor: not-allowed;
+    .origem-box h3 { color: #ffc107; border-bottom-color: #ffc107; }
+    .radio-cards { display: flex; gap: 15px; flex-wrap: wrap; }
+    .radio-card {
+        flex: 1;
+        min-width: 220px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: #1e1e24;
+        border: 1px solid #444;
+        border-radius: 8px;
+        padding: 14px 16px;
+        cursor: pointer;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 0;
     }
+    .radio-card input[type="radio"] { width: auto; accent-color: #ffc107; }
 </style>
 
 <div style="margin-bottom: 25px;">
@@ -140,14 +121,28 @@
 <div class="form-container">
     <form method="POST" action="/editar/{{ aluno['id'] }}" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        
-        <!-- CAMPOS OCULTOS PARA MANUTENÇÃO DOS FICHEIROS ANTIGOS -->
         <input type="hidden" name="foto_antiga" value="{{ aluno['foto'] }}">
         <input type="hidden" name="frente_antiga" value="{{ aluno['diploma_frente'] }}">
         <input type="hidden" name="verso_antiga" value="{{ aluno['diploma_verso'] }}">
         <input type="hidden" name="cert_antigo" value="{{ aluno['certificado'] }}">
         <input type="hidden" name="hist_antigo" value="{{ aluno['historico'] }}">
         <input type="hidden" name="outros_antigo" value="{{ aluno['outros_docs'] }}">
+
+        <!-- SEÇÃO 0: TITULARIDADE DO CLIENTE (OBRIGATÓRIO) -->
+        <div class="form-section origem-box">
+            <h3>Titularidade do Cliente (Obrigatório)</h3>
+            <p style="color: #ccc; font-size: 13px; margin: 0 0 14px 0;">Altere se este cliente é individual ou em sociedade com Júnior Henrique:</p>
+            <div class="radio-cards">
+                <label class="radio-card">
+                    <input type="radio" name="origem_cliente" value="individual" required {% if aluno['origem_cliente'] == 'individual' %}checked{% endif %}>
+                    <span>👤 Este cliente é só meu</span>
+                </label>
+                <label class="radio-card">
+                    <input type="radio" name="origem_cliente" value="sociedade" required {% if aluno['origem_cliente'] == 'sociedade' %}checked{% endif %}>
+                    <span>🤝 É meu e do Júnior Henrique</span>
+                </label>
+            </div>
+        </div>
 
         <!-- SEÇÃO 1: FOTO -->
         <div class="form-section">
@@ -166,17 +161,14 @@
         <!-- SEÇÃO 2: DADOS PESSOAIS -->
         <div class="form-section">
             <h3>Documento de Identidade & Dados Pessoais</h3>
-            
             <div class="form-group">
                 <label>Nome Completo</label>
                 <input type="text" name="nome" value="{{ aluno['nome'] }}" required>
             </div>
-
             <div class="form-group">
                 <label>CPF (Apenas números)</label>
                 <input type="text" name="cpf" value="{{ aluno['cpf'] }}" required>
             </div>
-            
             <div class="form-row">
                 <div class="form-group">
                     <label>Número do RG</label>
@@ -187,7 +179,6 @@
                     <input type="text" name="orgao_rg" value="{{ aluno['orgao_rg'] }}" placeholder="Órgão Emissor" required>
                 </div>
             </div>
-
             <div class="form-row">
                 <div class="form-group">
                     <label>Data de Expedição do RG</label>
@@ -198,17 +189,14 @@
                     <input type="date" name="data_nascimento" value="{{ aluno['data_nascimento'] }}" required>
                 </div>
             </div>
-
             <div class="form-group">
                 <label>Naturalidade</label>
                 <input type="text" name="naturalidade" value="{{ aluno['naturalidade'] }}" required>
             </div>
-
             <div class="form-group">
                 <label>Filiação</label>
                 <input type="text" name="filiacao" value="{{ aluno['filiacao'] }}" placeholder="Filiação" required>
             </div>
-
             <div class="form-group">
                 <label>Endereço Atual Completo</label>
                 <input type="text" name="endereco" value="{{ aluno['endereco'] }}" placeholder="Endereço Atual Completo" required>
@@ -218,7 +206,6 @@
         <!-- SEÇÃO 3: FORMAÇÃO ACADÊMICA -->
         <div class="form-section">
             <h3>Formação Acadêmica</h3>
-            
             <div class="form-row">
                 <div class="form-group">
                     <label>Categoria da Graduação</label>
@@ -264,30 +251,24 @@
                 <input type="text" name="registro_validacao" value="{{ aluno['registro_validacao'] }}" placeholder="Número de Registro">
             </div>
 
-            <!-- BLOCO DE DOCUMENTOS -->
             <div style="background-color: #1e1e24; padding: 20px; border-radius: 8px; border: 1px solid #444; margin-bottom: 15px; display: flex; flex-direction: column; gap: 12px;">
                 <label style="color: #4da6ff; font-weight: bold; font-size: 14px;">Arquivos do Diploma e Documentos</label>
-                
                 <div class="form-group" style="margin-bottom: 0;">
                     <label>Frente Atual: <span style="color:#aaa;">{{ aluno['diploma_frente'] or 'Nenhum' }}</span></label>
                     <input type="file" name="diploma_frente_file" accept=".pdf,image/*">
                 </div>
-
                 <div class="form-group" style="margin-bottom: 0;">
                     <label>Verso Atual: <span style="color:#aaa;">{{ aluno['diploma_verso'] or 'Nenhum' }}</span></label>
                     <input type="file" name="diploma_verso_file" accept=".pdf,image/*">
                 </div>
-
                 <div class="form-group" style="margin-bottom: 0;">
                     <label>Certificado Atual ({{ 'Cadastrado' if aluno['certificado'] else 'Nenhum' }}): <span style="color:#28a745;">(Múltiplos)</span></label>
                     <input type="file" name="certificado_file" accept=".pdf,image/*" multiple>
                 </div>
-
                 <div class="form-group" style="margin-bottom: 0;">
                     <label>Histórico Atual ({{ 'Cadastrado' if aluno['historico'] else 'Nenhum' }}): <span style="color:#28a745;">(Múltiplos)</span></label>
                     <input type="file" name="historico_file" accept=".pdf,image/*" multiple>
                 </div>
-
                 <div class="form-group" style="margin-bottom: 0;">
                     <label>Outros Atual ({{ 'Cadastrado' if aluno['outros_docs'] else 'Nenhum' }}): <span style="color:#28a745;">(Múltiplos)</span></label>
                     <input type="file" name="outros_file" accept=".pdf,image/*" multiple>
@@ -328,7 +309,6 @@
         <!-- SEÇÃO 4: REGISTRO PROFISSIONAL -->
         <div class="form-section">
             <h3>Registro Profissional (Conselhos)</h3>
-            
             <div class="form-group" style="background-color: #1e1e24; padding: 20px; border-radius: 8px; border: 1px solid #4da6ff; margin-bottom: 15px;">
                 <label style="color: #4da6ff; font-weight: bold; font-size: 14px; margin-bottom: 4px;">Layout da Consulta do Conselho</label>
                 <p style="font-size: 12px; color: #888; margin: 0 0 12px 0;">Pesquise e selecione a tela do conselho.</p>
@@ -338,7 +318,6 @@
                     <option value="confea" {% if aluno['orgao'] == 'confea' %}selected{% endif %}>🏗️ Confea / Crea - Sistema de Engenharia</option>
                 </select>
             </div>
-
             <div class="form-row">
                 <div class="form-group">
                     <label>Número de Registro no Órgão</label>
@@ -355,45 +334,32 @@
     </form>
 </div>
 
-<!-- SCRIPTS DE SEGURANÇA E LÓGICA -->
 <script>
     $(document).ready(function() {
         $('#seletor_faculdade').select2({ placeholder: "Pesquise ou selecione a faculdade do aluno...", allowClear: true });
         $('#seletor_orgao').select2({ placeholder: "Pesquise o conselho...", allowClear: true });
 
-        // SEGURANÇA: Normaliza o CPF e Trava o Botão (Double Submit Lock)
-        $('form').on('submit', function() {
+        $('form').on('submit', function(e) {
+            if (!$('input[name="origem_cliente"]:checked').val()) {
+                e.preventDefault();
+                alert('Selecione se este cliente é só seu ou seu e do Júnior Henrique.');
+                return false;
+            }
+
             var campoCpf = $('input[name="cpf"]');
             campoCpf.val(campoCpf.val().replace(/\D/g, ''));
 
             var btnAtualizar = $(this).find('.btn-atualizar');
-            
-            // Se já foi clicado, trava o envio para evitar duplicação no banco de dados
             if (btnAtualizar.prop('disabled')) {
                 return false; 
             }
-            
-            // Muda o estado do botão para notificar o admin
             btnAtualizar.prop('disabled', true);
             btnAtualizar.html('Atualizando Dados... Aguarde ⌛');
-            btnAtualizar.css({
-                'opacity': '0.7',
-                'cursor': 'not-allowed',
-                'background-color': '#218838'
-            });
+            btnAtualizar.css({ 'opacity': '0.7', 'cursor': 'not-allowed', 'background-color': '#218838' });
         });
     });
 
-    // ==========================================
-    // SEGURANÇA: Anti-Inspect / Anti-Tampering
-    // ==========================================
-    
-    // Desabilita o botão direito (Inspecionar/Salvar)
-    document.addEventListener('contextmenu', function(e) {
-        e.preventDefault(); 
-    });
-
-    // Desabilita atalhos de teclado de desenvolvedor (F12, Ctrl+Shift+I, etc)
+    document.addEventListener('contextmenu', function(e) { e.preventDefault(); });
     document.addEventListener('keydown', function(e) {
         if (e.key === 'F12' || 
            (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'i' || e.key === 'C' || e.key === 'c' || e.key === 'J' || e.key === 'j')) || 

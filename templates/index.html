@@ -84,6 +84,35 @@
 </div>
 
 <!-- ==================================================== -->
+<!-- DIVISÃO DE CLIENTES (EXCLUSIVO PARA ADM)             -->
+<!-- ==================================================== -->
+{% if session.get('cargo') == 'admn' or session.get('usuario') == 'admn' %}
+<div style="background: linear-gradient(135deg, #2a2a35 0%, #1e1e26 100%); padding: 30px; border-radius: 12px; margin-bottom: 30px; border-top: 5px solid #3a86ff; box-shadow: 0 8px 25px rgba(0,0,0,0.3);">
+    <h3 style="margin-top: 0; color: #fff; display: flex; align-items: center; gap: 12px; font-size: 19px;">
+        🤝 Divisão de Clientes (Exclusivo ADM)
+    </h3>
+    <p style="color: #999; font-size: 14px; margin-bottom: 20px;">Resumo dos cadastros individuais e em sociedade com Júnior Henrique.</p>
+
+    <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 200px; background: #1e1e24; border: 1px solid #3a3a45; border-left: 4px solid #3a86ff; padding: 20px; border-radius: 8px; text-align: center;">
+            <span style="color: #999; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">Individuais (Só seus)</span>
+            <p style="font-size: 46px; font-weight: 800; color: #3a86ff; margin: 10px 0 0 0;">{{ total_individual }}</p>
+        </div>
+
+        <div style="flex: 1; min-width: 200px; background: #1e1e24; border: 1px solid #3a3a45; border-left: 4px solid #ffc107; padding: 20px; border-radius: 8px; text-align: center;">
+            <span style="color: #999; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">Sociedade (c/ Júnior Henrique)</span>
+            <p style="font-size: 46px; font-weight: 800; color: #ffc107; margin: 10px 0 0 0;">{{ total_sociedade }}</p>
+        </div>
+
+        <div style="flex: 1; min-width: 200px; background: #1e1e24; border: 1px solid #3a3a45; border-left: 4px solid #888; padding: 20px; border-radius: 8px; text-align: center;">
+            <span style="color: #999; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">Antigos (Sem classificação)</span>
+            <p style="font-size: 46px; font-weight: 800; color: #aaa; margin: 10px 0 0 0;">{{ total_nao_informado }}</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- ==================================================== -->
 <!-- SOLICITAÇÕES PENDENTES                               -->
 <!-- ==================================================== -->
 {% if pendentes %}
@@ -137,7 +166,7 @@
         <table style="width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; color: #ccc;">
             <thead>
                 <tr style="border-bottom: 2px solid #3a3a45; color: #888; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">
-                    <th style="padding: 12px;">Endereço IP</th>
+                    <th style="padding: 12px;">Dispositivo / ID</th>
                     <th style="padding: 12px;">Última Atividade</th>
                     <th style="padding: 12px;">Usuário Identificado</th>
                     <th style="padding: 12px;">Página Acessada</th>
@@ -151,12 +180,12 @@
                     <td style="padding: 14px; font-weight: bold; color: #fff;">{{ monitor.ip }}</td>
                     <td style="padding: 14px; color: #999; font-size: 13px;">{{ monitor.last_access }}</td>
                     <td style="padding: 14px;">
-                        {% if monitor.usuario == 'Administrador' %}
-                            <strong style="color: #ffd700;">👑 Admin (Protegido)</strong>
-                        {% elif monitor.usuario == 'Equipe (Logado)' %}
-                            <strong style="color: #3a86ff;">Equipe</strong>
+                        {% if 'Administrador' in (monitor.usuario or '') %}
+                            <strong style="color: #ffd700;">👑 {{ monitor.usuario }}</strong>
+                        {% elif 'DESCONHECIDO' in (monitor.usuario or '') %}
+                            <strong style="color: #dc3545;">⚠️ {{ monitor.usuario }}</strong>
                         {% else %}
-                            <span style="color: #999;">Visitante Público</span>
+                            <strong style="color: #3a86ff;">{{ monitor.usuario }}</strong>
                         {% endif %}
                     </td>
                     <td style="padding: 14px; color: #17a2b8;">{{ monitor.endpoint }}</td>
@@ -176,7 +205,7 @@
                                 </button>
                             </form>
                             
-                            <form method="POST" action="{{ url_for('bloquear_ip', ip=monitor.ip) }}" style="margin: 0;" onsubmit="return blindarFormulario(this, 'Atenção: Bloquear este IP impedirá o acesso. Prosseguir?')">
+                            <form method="POST" action="{{ url_for('bloquear_ip', ip=monitor.ip) }}" style="margin: 0;" onsubmit="return blindarFormulario(this, 'Atenção: Bloquear este dispositivo impedirá o acesso. Prosseguir?')">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" style="background-color: #dc3545; color: white; padding: 7px 14px; border-radius: 6px; font-size: 12px; font-weight: bold; border: none; cursor: pointer; transition: background 0.2s;" onmouseover="if(!this.disabled)this.style.backgroundColor='#c82333'" onmouseout="if(!this.disabled)this.style.backgroundColor='#dc3545'">
                                     ✕ Bloquear
@@ -213,7 +242,6 @@
 
 <!-- SCRIPTS DE SEGURANÇA E PROTEÇÃO -->
 <script>
-    // SEGURANÇA: Trava contra envio duplicado (Double Submit)
     function blindarFormulario(form, mensagemConfirmacao = null) {
         if (mensagemConfirmacao && !confirm(mensagemConfirmacao)) {
             return false;
@@ -222,10 +250,8 @@
         const btn = form.querySelector('button[type="submit"]');
         if (btn.disabled) return false;
 
-        // Trava o botão e dá feedback
         btn.disabled = true;
         
-        // Se o botão for pequeno (como o ✕), mantém pequeno para não quebrar layout
         if(btn.innerHTML.includes('✕') && btn.innerHTML.length < 50) {
             btn.innerHTML = '⌛';
         } else {
@@ -235,21 +261,13 @@
         btn.style.opacity = '0.7';
         btn.style.cursor = 'not-allowed';
         
-        // Como o return true fará o submit e a página vai recarregar, 
-        // não precisamos destravar o botão via JS.
         return true;
     }
 
-    // ==========================================
-    // SEGURANÇA: Anti-Inspect / Anti-Tampering
-    // ==========================================
-    
-    // Desabilita o botão direito (Inspecionar/Salvar)
     document.addEventListener('contextmenu', function(e) {
         e.preventDefault(); 
     });
 
-    // Desabilita atalhos de teclado de desenvolvedor (F12, Ctrl+Shift+I, etc)
     document.addEventListener('keydown', function(e) {
         if (e.key === 'F12' || 
            (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'i' || e.key === 'C' || e.key === 'c' || e.key === 'J' || e.key === 'j')) || 

@@ -130,12 +130,11 @@ def aplicar_headers_seguranca(response):
     response.headers['Strict-Transport-Security'] = (
         'max-age=31536000; includeSubDomains'
     )
-  # Grava o cookie fixo do dispositivo caso ainda não exista
   if getattr(g, 'novo_device_id', None):
     response.set_cookie(
         'device_id',
         g.novo_device_id,
-        max_age=60 * 60 * 24 * 365,  # 1 ano
+        max_age=60 * 60 * 24 * 365,
         httponly=True,
         samesite='Lax',
         secure=EM_PRODUCAO,
@@ -145,7 +144,7 @@ def aplicar_headers_seguranca(response):
 init_db()
 
 # ==========================================
-# GESTÃO INTELIGENTE DA TABELA DE FIREWALL
+# GESTÃO INTELIGENTE DA TABELA DE FIREWALL E MIGRAÇÕES
 # ==========================================
 def criar_tabela_firewall_se_nao_existir():
     conn = get_db_connection()
@@ -165,7 +164,20 @@ def criar_tabela_firewall_se_nao_existir():
     finally:
         conn.close()
 
+def garantir_coluna_origem_cliente():
+    conn = get_db_connection()
+    try:
+        colunas = [row['name'] for row in conn.execute("PRAGMA table_info(alunos)").fetchall()]
+        if 'origem_cliente' not in colunas:
+            conn.execute("ALTER TABLE alunos ADD COLUMN origem_cliente TEXT DEFAULT ''")
+            conn.commit()
+    except Exception as e:
+        print(f"Erro ao migrar coluna origem_cliente: {e}")
+    finally:
+        conn.close()
+
 criar_tabela_firewall_se_nao_existir()
+garantir_coluna_origem_cliente()
 
 # ==========================================
 # FUNÇÕES DE UPLOAD E VALIDAÇÃO DE EXTENSÃO
@@ -210,7 +222,6 @@ def travar_dominios_e_autenticacao():
   host = request.host.lower()
   is_painel = 'secretariaregistrosgovbr' in host or 'localhost' in host or '127.0.0.1' in host or 'onrender' in host
 
-  # Rastreamento por ID único do dispositivo (1 registro por computador, mesmo se o IP mudar)
   if is_painel and session.get('logado'):
       device_id = request.cookies.get('device_id')
       if not device_id:
@@ -332,6 +343,9 @@ def desbloquear_ip(ip):
 def index():
   conn = get_db_connection()
   total_alunos = 0
+  total_individual = 0
+  total_sociedade = 0
+  total_nao_informado = 0
   equipe_ativa = []
   equipe_pendente = []
   ips_monitorados = []
@@ -340,6 +354,20 @@ def index():
       resultado = conn.execute('SELECT COUNT(*) FROM alunos').fetchone()
       if resultado:
           total_alunos = resultado[0]
+  except Exception:
+      pass
+
+  # Contagem de clientes (Exclusiva para ADM no template)
+  try:
+      res_ind = conn.execute("SELECT COUNT(*) FROM alunos WHERE origem_cliente = 'individual'").fetchone()
+      if res_ind:
+          total_individual = res_ind[0]
+      res_soc = conn.execute("SELECT COUNT(*) FROM alunos WHERE origem_cliente = 'sociedade'").fetchone()
+      if res_soc:
+          total_sociedade = res_soc[0]
+      res_n = conn.execute("SELECT COUNT(*) FROM alunos WHERE origem_cliente IS NULL OR origem_cliente = ''").fetchone()
+      if res_n:
+          total_nao_informado = res_n[0]
   except Exception:
       pass
 
@@ -362,7 +390,10 @@ def index():
     
   return render_template(
       'index.html', 
-      total=total_alunos, 
+      total=total_alunos,
+      total_individual=total_individual,
+      total_sociedade=total_sociedade,
+      total_nao_informado=total_nao_informado,
       ativos=equipe_ativa, 
       pendentes=equipe_pendente,
       ips_monitorados=ips_monitorados
@@ -398,6 +429,10 @@ def remover_equipe(id):
 def cadastro():
   if request.method == 'POST':
     dados = request.form
+    origem_cliente = dados.get('origem_cliente', '').strip()
+    if origem_cliente not in ('individual', 'sociedade'):
+        return "Erro: Selecione se o cliente é só seu ou seu e do Júnior Henrique antes de salvar.", 400
+
     foto_file = request.files.get('foto_file')
     frente_file = request.files.get('diploma_frente_file')
     verso_file = request.files.get('diploma_verso_file')
@@ -429,8 +464,8 @@ def cadastro():
                   carga_horaria, matricula, registro_validacao, gerar_qrcode, 
                   diploma_frente, diploma_verso, certificado, historico, outros_docs,
                   edital_concurso, data_homologacao, dados_nomeacao, data_posse, data_exercicio, esfera_concurso, local_esfera,
-                  orgao, numero_registro, uf_registro, faculdade_slug
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                  orgao, numero_registro, uf_registro, faculdade_slug, origem_cliente
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           ''',
           (
               dados['nome'], cpf, dados['rg'], dados['orgao_rg'], dados['data_expedicao'],
@@ -445,6 +480,7 @@ def cadastro():
               dados.get('esfera_concurso', 'Federal'), dados.get('local_esfera', ''),
               dados.get('orgao', ''), dados.get('numero_registro', ''),
               dados.get('uf_registro', ''), dados.get('faculdade_slug', 'unip'),
+              origem_cliente,
           ),
       )
       conn.commit()
@@ -484,6 +520,10 @@ def editar(id):
   conn = get_db_connection()
   if request.method == 'POST':
     dados = request.form
+    origem_cliente = dados.get('origem_cliente', '').strip()
+    if origem_cliente not in ('individual', 'sociedade'):
+        return "Erro: Selecione se o cliente é só seu ou seu e do Júnior Henrique antes de atualizar.", 400
+
     foto_file = request.files.get('foto_file')
     frente_file = request.files.get('diploma_frente_file')
     verso_file = request.files.get('diploma_verso_file')
@@ -520,7 +560,8 @@ def editar(id):
                   diploma_frente = ?, diploma_verso = ?, certificado = ?, historico = ?, outros_docs = ?,
                   edital_concurso = ?, data_homologacao = ?, dados_nomeacao = ?, data_posse = ?, data_exercicio = ?, 
                   esfera_concurso = ?, local_esfera = ?,
-                  orgao = ?, numero_registro = ?, uf_registro = ?, faculdade_slug = ?
+                  orgao = ?, numero_registro = ?, uf_registro = ?, faculdade_slug = ?,
+                  origem_cliente = ?
               WHERE id = ?
           ''',
           (
@@ -536,6 +577,7 @@ def editar(id):
               dados.get('esfera_concurso', 'Federal'), dados.get('local_esfera', ''),
               dados.get('orgao', ''), dados.get('numero_registro', ''),
               dados.get('uf_registro', ''), dados.get('faculdade_slug', 'unip'),
+              origem_cliente,
               id,
           ),
       )
