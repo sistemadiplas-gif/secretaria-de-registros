@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UFPE - SIGAA - Sistema Integrado de Gestão de Atividades Acadêmicas</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        /* =========================================================
+           TELA 1: LOGIN (UFPE - SIGAA MOBILE)
+        ========================================================= */
+        body.tela-login {
+            background: linear-gradient(180deg, #dbe6f2 0%, #eef4fb 45%, #dbe6f2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: #222222;
+        }
+
+        .header-login {
+            background-color: #3d4e85;
+            color: #ffffff;
+            text-align: center;
+            font-size: 16px;
+            font-weight: bold;
+            padding: 10px 15px;
+            border-bottom: 3px solid #a87b3b;
+        }
+
+        .container-login {
+            flex: 1;
+            width: 100%;
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 22px 24px 30px 24px;
+        }
+
+        .system-title {
+            text-align: center;
+            font-size: 15px;
+            color: #1a1a1a;
+            margin-bottom: 18px;
+        }
+
+        .warning-box {
+            text-align: center;
+            font-size: 14px;
+            line-height: 1.4;
+            color: #1a1a1a;
+            margin-bottom: 36px;
+        }
+
+        .warning-box .alert-title {
+            color: #d11a1a;
+            font-size: 13px;
+            display: block;
+            margin-bottom: 3px;
+            font-weight: bold;
+        }
+
+        .error-msg {
+            background-color: #fde8e8;
+            color: #c81e1e;
+            border: 1px solid #f8b4b4;
+            border-radius: 5px;
+            padding: 8px 12px;
+            font-size: 13px;
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            color: #222222;
+            margin-bottom: 6px;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .form-group input {
+            width: 100%;
+            height: 38px;
+            padding: 6px 40px 6px 10px;
+            font-size: 14px;
+            color: #111111;
+            background-color: #ffffff;
+            border: 1px solid #b5b5b5;
+            border-radius: 6px;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+            outline: none;
+        }
+
+        .form-group input:focus {
+            border-color: #5c70a8;
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 10px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            color: #555555;
+            padding: 4px;
+        }
+
+        .btn-login {
+            display: block;
+            width: 100%;
+            height: 38px;
+            font-size: 15px;
+            font-weight: bold;
+            color: #2f3b4c;
+            background: linear-gradient(180deg, #ffffff 0%, #f0f0f0 50%, #e0e0e0 100%);
+            border: 1px solid #a9a9a9;
+            border-radius: 5px;
+            cursor: pointer;
+            text-align: center;
+            text-decoration: none;
+            line-height: 36px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+        }
+
+        .btn-login:hover {
+            background: linear-gradient(180deg, #f9f9f9 0%, #e8e8e8 100%);
+        }
+
+        .btn-entrar {
+            margin-top: 12px;
+        }
+
+        .btn-publica {
+            margin-top: 32px;
+        }
+
+        .footer-login {
+            margin-top: auto;
+        }
+
+        .footer-bar {
+            background-color: #3d4e85;
+            color: #ffffff;
+            text-align: center;
+            font-size: 13px;
+            font-weight: bold;
+            padding: 10px 15px;
+            border-top: 3px solid #a87b3b;
+        }
+
+        .mode-switch {
+            background-color: #f4f7fb;
+            text-align: center;
+            font-size: 12px;
+            color: #222222;
+            padding: 10px 10px;
+        }
+
+        .mode-switch a {
+            color: #2c4a8a;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        /* =========================================================
+           TELA 2: MÓDULOS / MENU PRINCIPAL SIGAA
+        ========================================================= */
+        body.tela-modulos {
+            background-color: #e4e8ee;
+            font-size: 11px;
+            color: #222222;
+            padding: 10px;
+        }
+
+        .sigaa-shell {
+            max-width: 1024px;
+            margin: 0 auto;
+            background: #ffffff;
+            border: 1px solid #999999;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+        }
+
+        .topbar {
+            background: linear-gradient(180deg, #4b5f9e 0%, #2e3e72 100%);
+            color: #ffffff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 12px;
+            border-bottom: 3px solid #a87b3b;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .topbar-left {
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .topbar-left span {
+            font-weight: normal;
+            font-size: 11px;
+            margin-left: 6px;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 11px;
+        }
+
+        .topbar-right a,
+        .topbar-right button {
+            color: #ffffff;
+            text-decoration: none;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 11px;
+        }
+
+        .topbar-right a:hover,
+        .topbar-right button:hover {
+            text-decoration: underline;
+        }
+
+        .subbar {
+            background: #cfd9e8;
+            border-bottom: 1px solid #a3b5cc;
+            padding: 6px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .subbar-info {
+            font-size: 10px;
+            color: #333333;
+        }
+
+        .subbar-links {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .subbar-links span {
+            font-size: 11px;
+            color: #1f335c;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1.55fr 1fr;
+            gap: 14px;
+            padding: 12px;
+        }
+
+        @media (max-width: 780px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .section-title {
+            font-size: 12px;
+            font-weight: bold;
+            color: #2f3e6e;
+            border-bottom: 2px solid #9db0cb;
+            padding-bottom: 3px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .modules-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 4px;
+            margin-bottom: 14px;
+        }
+
+        .modules-grid-3 {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .portals-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+        }
+
+        @media (max-width: 600px) {
+            .modules-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .portals-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .tile {
+            border: 1px solid #c5cdd8;
+            background: linear-gradient(180deg, #f5f7fa 0%, #dbe1e9 100%);
+            text-align: center;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 76px;
+            transition: box-shadow 0.08s ease;
+        }
+
+        .tile:hover {
+            box-shadow: 0 0 0 2px #3d4e85 inset;
+        }
+
+        .tile-icon {
+            font-size: 22px;
+            padding: 10px 4px 6px 4px;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .tile-label {
+            font-size: 10px;
+            font-weight: bold;
+            color: #ffffff;
+            padding: 4px 3px;
+            line-height: 1.15;
+            min-height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .bg-gray { background: #8f969e; }
+        .bg-blue { background: #3b5998; }
+        .bg-lightblue { background: #6b88c0; }
+        .bg-darkgray { background: #777c82; }
+
+        /* Modais */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-box {
+            background: #ffffff;
+            width: 100%;
+            max-width: 680px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 2px solid #3d4e85;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            background: #3d4e85;
+            color: #ffffff;
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #a87b3b;
+        }
+
+        .modal-header h3 {
+            font-size: 14px;
+        }
+
+        .modal-close {
+            background: #c82333;
+            color: #ffffff;
+            border: none;
+            padding: 4px 10px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        .modal-body {
+            padding: 16px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .info-table th,
+        .info-table td {
+            border: 1px solid #cbd5e1;
+            padding: 6px 8px;
+            text-align: left;
+            font-size: 12px;
+        }
+
+        .info-table th {
+            background: #edf2f7;
+            color: #2d3748;
+            width: 34%;
+        }
+
+        .status-badge {
+            display: inline-block;
+            background: #15803d;
+            color: #ffffff;
+            font-weight: bold;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 11px;
+        }
+
+        .doc-links {
+            margin-top: 14px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .doc-btn {
+            background: #3d4e85;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 6px 12px;
+            font-size: 11px;
+            font-weight: bold;
+            border-radius: 3px;
+        }
+
+        .doc-btn:hover {
+            background: #2c3a66;
+        }
+
+        .student-banner {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            background: #f1f5f9;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            margin-bottom: 10px;
+        }
+
+        .student-banner img {
+            width: 72px;
+            height: 90px;
+            object-fit: cover;
+            border: 1px solid #64748b;
+        }
+
+        .student-name {
+            font-size: 14px;
+            color: #1e3a8a;
+        }
+    </style>
+</head>
+<body class="{% if not logado_portal %}tela-login{% else %}tela-modulos{% endif %}">
+
+{% if not logado_portal %}
+    <!-- ========================= TELA 1: LOGIN ========================= -->
+    <header class="header-login">
+        UFPE - SIGAA Mobile
+    </header>
+
+    <main class="container-login">
+        <div class="system-title">
+            UFPE - SIGAA - Sistema Integrado de Gestão de Atividades Acadêmicas
+        </div>
+
+        <div class="warning-box">
+            <span class="alert-title">ATENÇÃO!</span>
+            O sistema diferencia letras maiúsculas de minúsculas APENAS na senha, portanto ela deve ser digitada da mesma maneira que no cadastro.
+        </div>
+
+        {% if erro %}
+            <div class="error-msg">{{ erro }}</div>
+        {% endif %}
+
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="usuario">Usuário:</label>
+                <input type="text" id="usuario" name="usuario" inputmode="numeric" required autocomplete="off" placeholder="Digite seu CPF">
+            </div>
+
+            <div class="form-group">
+                <label for="senha">Senha:</label>
+                <div class="input-wrapper">
+                    <input type="password" id="senha" name="senha" inputmode="numeric" required autocomplete="off" placeholder="Digite seu CPF">
+                    <button type="button" class="toggle-password" onclick="toggleSenha()" title="Visualizar senha">👁</button>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-login btn-entrar">Entrar</button>
+        </form>
+
+        <a href="javascript:void(0)" class="btn-login btn-publica" onclick="alert('Área pública disponível apenas para usuários autenticados.')">Acessar Área Pública</a>
+    </main>
+
+    <footer class="footer-login">
+        <div class="footer-bar">©️ 2006-2027</div>
+        <div class="mode-switch">Modo Mobile | <a href="javascript:void(0)">Modo Clássico</a></div>
+    </footer>
+
+    <script>
+        function toggleSenha() {
+            const input = document.getElementById('senha');
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+    </script>
+
+{% else %}
+    <!-- ========================= TELA 2: MÓDULOS ========================= -->
+    <div class="sigaa-shell" id="sigaaApp"
+         data-nome="{{ aluno['nome'] }}"
+         data-cpf="{{ aluno['cpf'] }}"
+         data-matricula="{{ aluno['matricula'] }}">
+
+        <div class="topbar">
+            <div class="topbar-left">
+                UFPE - SIGAA <span>- Sistema Integrado de Gestão de Atividades Acadêmicas</span>
+            </div>
+            <div class="topbar-right">
+                <span>A+ A-</span>
+                <span>Ajuda?</span>
+                <span>Tempo de Sessão: <strong id="timer">30:00</strong></span>
+                <a href="">SAIR</a>
+            </div>
+        </div>
+
+        <div class="subbar">
+            <div class="subbar-info">
+                <strong>DISCENTE:</strong> {{ aluno['nome'] }} | <strong>CPF:</strong> {{ aluno['cpf'] }}<br>
+                COORDENADORIA DE TECNOLOGIA DA INFORMAÇÃO E COMUNICAÇÃO (12.28.01.93)
+            </div>
+            <div class="subbar-links">
+                <span onclick="abrirAleatorio('Módulos')">📁 Módulos</span>
+                <span onclick="abrirAleatorio('Caixa Postal')">✉️ Caixa Postal</span>
+                <span onclick="abrirAleatorio('Área Admin.')">⚙️ Área Admin.</span>
+                <span onclick="abrirAleatorio('Alterar senha')">🔑 Alterar senha</span>
+            </div>
+        </div>
+
+        <div class="content-grid">
+            <!-- COLUNA ESQUERDA: MENU PRINCIPAL + OUTROS SISTEMAS -->
+            <div>
+                <div class="section-title">Menu Principal</div>
+                <div class="modules-grid">
+                    <div class="tile" onclick="abrirAleatorio('Infantil')"><div class="tile-icon">🧸</div><div class="tile-label bg-gray">Infantil</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Fundamental')"><div class="tile-icon">📘</div><div class="tile-label bg-gray">Fundamental</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Médio')"><div class="tile-icon">✏️</div><div class="tile-label bg-gray">Médio</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Técnico')"><div class="tile-icon">🔧</div><div class="tile-label bg-gray">Técnico</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Técnico Integrado')"><div class="tile-icon">📐</div><div class="tile-label bg-gray">Técnico Integrado</div></div>
+
+                    <!-- OPÇÃO PRINCIPAL: GRADUAÇÃO (DADOS EXATOS) -->
+                    <div class="tile" onclick="abrirGraduacao()">
+                        <div class="tile-icon">🎓</div>
+                        <div class="tile-label bg-blue">Graduação</div>
+                    </div>
+
+                    <div class="tile" onclick="abrirAleatorio('Lato Sensu')"><div class="tile-icon">📂</div><div class="tile-label bg-gray">Lato Sensu</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Stricto Sensu')"><div class="tile-icon">💼</div><div class="tile-label bg-blue">Stricto Sensu</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Formação Complementar')"><div class="tile-icon">📜</div><div class="tile-label bg-gray">Formação Complementar</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Ações Acadêmicas Integradas')"><div class="tile-icon">🧩</div><div class="tile-label bg-blue">Ações Acadêmicas Integradas</div></div>
+
+                    <div class="tile" onclick="abrirAleatorio('Ensino a Distância')"><div class="tile-icon">💻</div><div class="tile-label bg-gray">Ensino a Distância</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Pesquisa')"><div class="tile-icon">🔬</div><div class="tile-label bg-lightblue">Pesquisa</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Extensão')"><div class="tile-icon">🤝</div><div class="tile-label bg-blue">Extensão</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Monitoria')"><div class="tile-icon">👨‍🏫</div><div class="tile-label bg-gray">Monitoria</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Assistência ao Estudante')"><div class="tile-icon">🩺</div><div class="tile-label bg-gray">Assistência ao Estudante</div></div>
+
+                    <div class="tile" onclick="abrirAleatorio('Ouvidoria')"><div class="tile-icon">📞</div><div class="tile-label bg-gray">Ouvidoria</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Ambientes Virtuais')"><div class="tile-icon">🌐</div><div class="tile-label bg-blue">Ambientes Virtuais</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Produção Intelectual')"><div class="tile-icon">📚</div><div class="tile-label bg-gray">Produção Intelectual</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Biblioteca')"><div class="tile-icon">🏛️</div><div class="tile-label bg-blue">Biblioteca</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Diplomas')"><div class="tile-icon">📄</div><div class="tile-label bg-gray">Diplomas</div></div>
+
+                    <div class="tile" onclick="abrirAleatorio('Central de Estágios')"><div class="tile-icon">🏢</div><div class="tile-label bg-gray">Central de Estágios</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Residências em Saúde')"><div class="tile-icon">⚕️</div><div class="tile-label bg-gray">Residências em Saúde</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Processo Seletivo')"><div class="tile-icon">🎯</div><div class="tile-label bg-gray">Processo Seletivo</div></div>
+                    <div class="tile" onclick="abrirAleatorio('NEE')"><div class="tile-icon">♿</div><div class="tile-label bg-blue">NEE</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Avaliação Institucional')"><div class="tile-icon">📋</div><div class="tile-label bg-gray">Avaliação Institucional</div></div>
+
+                    <div class="tile" onclick="abrirAleatorio('Administração do Sistema')"><div class="tile-icon">⚙️</div><div class="tile-label bg-blue">Administração do Sistema</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Prog. de Atual. Pedagógica')"><div class="tile-icon">🗂️</div><div class="tile-label bg-gray">Prog. de Atual. Pedagógica</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Relações Internacionais')"><div class="tile-icon">🌍</div><div class="tile-label bg-gray">Relações Internacionais</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Instituto Metrópole Digital')"><div class="tile-icon"><strong>IMD</strong></div><div class="tile-label bg-gray">Instituto Metrópole Digital</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Ensino em Rede')"><div class="tile-icon">🔗</div><div class="tile-label bg-gray">Ensino em Rede</div></div>
+                </div>
+
+                <div class="section-title">Outros Sistemas</div>
+                <div class="modules-grid modules-grid-3">
+                    <div class="tile" onclick="abrirAleatorio('Administrativo')"><div class="tile-icon">💹</div><div class="tile-label bg-lightblue">Administrativo</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Recursos Humanos')"><div class="tile-icon">👥</div><div class="tile-label bg-lightblue">Recursos Humanos</div></div>
+                    <div class="tile" onclick="abrirAleatorio('SIGAdmin')"><div class="tile-icon">🛡️</div><div class="tile-label bg-lightblue">SIGAdmin</div></div>
+                </div>
+            </div>
+
+            <!-- COLUNA DIREITA: PORTAIS -->
+            <div>
+                <div class="section-title">Portais</div>
+                <div class="portals-grid">
+                    <div class="tile" onclick="abrirAleatorio('Portal do Docente')"><div class="tile-icon">👨‍🏫</div><div class="tile-label bg-darkgray">Portal do Docente</div></div>
+                    <div class="tile" onclick="abrirGraduacao()"><div class="tile-icon">👨‍🎓</div><div class="tile-label bg-darkgray">Portal do Discente</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Portal Coord. Lato Sensu')"><div class="tile-icon">👤</div><div class="tile-label bg-darkgray">Portal Coord. Lato Sensu</div></div>
+
+                    <div class="tile" onclick="abrirAleatorio('Portal Coord. Stricto Sensu')"><div class="tile-icon">👤</div><div class="tile-label bg-darkgray">Portal Coord. Stricto Sensu</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Portal Coord. Graduação')"><div class="tile-icon">👤</div><div class="tile-label bg-darkgray">Portal Coord. Graduação</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Portal Coord. Polo')"><div class="tile-icon">👤</div><div class="tile-label bg-darkgray">Portal Coord. Polo</div></div>
+
+                    <div class="tile" onclick="abrirAleatorio('Portal do Tutor')"><div class="tile-icon">🧑‍💻</div><div class="tile-label bg-darkgray">Portal do Tutor</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Portal do Professor Mediador')"><div class="tile-icon">🧑‍🏫</div><div class="tile-label bg-darkgray">Portal do Professor Mediador</div></div>
+                    <div class="tile" onclick="abrirAleatorio('CPDI')"><div class="tile-icon">🗂️</div><div class="tile-label bg-darkgray">CPDI</div></div>
+
+                    <div class="tile" onclick="abrirAleatorio('Portal da Reitoria')"><div class="tile-icon">🏛️</div><div class="tile-label bg-darkgray">Portal da Reitoria</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Relatórios de Gestão')"><div class="tile-icon">📊</div><div class="tile-label bg-darkgray">Relatórios de Gestão</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Portal do Concedente de Estágio')"><div class="tile-icon">🏢</div><div class="tile-label bg-darkgray">Portal do Concedente</div></div>
+
+                    <div class="tile" onclick="abrirAleatorio('Portal Coord. Ensino Rede')"><div class="tile-icon">🌐</div><div class="tile-label bg-darkgray">Portal Coord. Ensino Rede</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Portal do Familiar')"><div class="tile-icon">👨‍👩‍👧</div><div class="tile-label bg-darkgray">Portal do Familiar</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL GRADUAÇÃO (DADOS EXATOS DO BANCO) -->
+    <div id="modalGraduacao" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>🎓 Graduação — Dados Acadêmicos do Discente</h3>
+                <button type="button" class="modal-close" onclick="fecharModal('modalGraduacao')">X Fechar</button>
+            </div>
+            <div class="modal-body">
+                <div class="student-banner">
+                    {% if aluno['foto'] %}
+                        <img src="{{ url_for('download_file', filename=aluno['foto']) }}" alt="Foto do Aluno">
+                    {% endif %}
+                    <div>
+                        <strong class="student-name">{{ aluno['nome'] }}</strong><br>
+                        <span><strong>Status:</strong> <span class="status-badge">APROVADO / CONCLUÍDO</span></span><br>
+                        <span><strong>Matrícula:</strong> {{ aluno['matricula'] }}</span>
+                    </div>
+                </div>
+
+                <table class="info-table">
+                    <tr><th>CPF</th><td>{{ aluno['cpf'] }}</td></tr>
+                    <tr><th>RG / Órgão</th><td>{{ aluno['rg'] }} - {{ aluno['orgao_rg'] }}</td></tr>
+                    <tr><th>Data de Nascimento</th><td>{{ aluno['data_nascimento'] }}</td></tr>
+                    <tr><th>Naturalidade</th><td>{{ aluno['naturalidade'] }}</td></tr>
+                    <tr><th>Curso</th><td>{{ aluno['curso'] }}</td></tr>
+                    <tr><th>Grau Acadêmico</th><td>{{ aluno['grau_academico'] }}</td></tr>
+                    <tr><th>Instituição de Ensino</th><td>{{ aluno['instituicao_ensino'] }}</td></tr>
+                    <tr><th>Período (Início / Conclusão)</th><td>{{ aluno['data_inicio'] }} até {{ aluno['data_conclusao'] }}</td></tr>
+                    <tr><th>Carga Horária</th><td>{{ aluno['carga_horaria'] }}</td></tr>
+                    <tr><th>Registro de Validação</th><td>{{ aluno['registro_validacao'] }}</td></tr>
+                </table>
+
+                <div class="doc-links">
+                    {% if aluno['diploma_frente'] %}
+                        <a class="doc-btn" href="{{ url_for('download_file', filename=aluno['diploma_frente']) }}" target="_blank">📄 Diploma (Frente)</a>
+                    {% endif %}
+                    {% if aluno['diploma_verso'] %}
+                        <a class="doc-btn" href="{{ url_for('download_file', filename=aluno['diploma_verso']) }}" target="_blank">📄 Diploma (Verso)</a>
+                    {% endif %}
+                    {% if aluno['certificado'] %}
+                        <a class="doc-btn" href="{{ url_for('visualizar_documento', aluno_id=aluno['id'], tipo_doc='certificado') }}" target="_blank">📜 Certificado</a>
+                    {% endif %}
+                    {% if aluno['historico'] %}
+                        <a class="doc-btn" href="{{ url_for('visualizar_documento', aluno_id=aluno['id'], tipo_doc='historico') }}" target="_blank">📊 Histórico Escolar</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL GENÉRICO (OPÇÕES ALEATÓRIAS VINCULADAS AO ALUNO) -->
+    <div id="modalAleatorio" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="tituloAleatorio">Módulo SIGAA</h3>
+                <button type="button" class="modal-close" onclick="fecharModal('modalAleatorio')">X Fechar</button>
+            </div>
+            <div class="modal-body" id="corpoAleatorio"></div>
+        </div>
+    </div>
+
+    <script>
+        const appData = document.getElementById('sigaaApp').dataset;
+
+        function abrirGraduacao() {
+            document.getElementById('modalGraduacao').classList.add('active');
+        }
+
+        function fecharModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        function abrirAleatorio(modulo) {
+            const protocolos = ['2027.1.04892', '2026.2.11904', '2027.1.88310', '2027.1.73215'];
+            const situacoes = ['REGULAR / ATIVO', 'NADA CONSTA', 'SEM PENDÊNCIAS', 'VERIFICADO'];
+            const mensagens = [
+                'Nenhuma pendência localizada para o vínculo acadêmico atual.',
+                'Consulta realizada com sucesso na base integrada SIGAA/UFPE.',
+                'Não há solicitações em aberto neste módulo no período vigente.',
+                'Acesso registrado em conformidade com os dados do discente.'
+            ];
+
+            const proto = protocolos[Math.floor(Math.random() * protocolos.length)];
+            const sit = situacoes[Math.floor(Math.random() * situacoes.length)];
+            const msg = mensagens[Math.floor(Math.random() * mensagens.length)];
+
+            document.getElementById('tituloAleatorio').innerText = 'SIGAA — ' + modulo;
+            document.getElementById('corpoAleatorio').innerHTML = `
+                <p><strong>Discente:</strong> ${appData.nome} (CPF: ${appData.cpf})</p>
+                <p><strong>Matrícula vinculada:</strong> ${appData.matricula}</p>
+                <table class="info-table">
+                    <tr><th>Módulo Consultado</th><td>${modulo}</td></tr>
+                    <tr><th>Protocolo da Consulta</th><td>${proto}</td></tr>
+                    <tr><th>Situação</th><td><span class="status-badge">${sit}</span></td></tr>
+                    <tr><th>Observação</th><td>${msg}</td></tr>
+                </table>
+            `;
+            document.getElementById('modalAleatorio').classList.add('active');
+        }
+    </script>
+{% endif %}
+
+</body>
+</html>

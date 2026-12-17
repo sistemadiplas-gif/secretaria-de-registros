@@ -94,6 +94,7 @@ DOMINIOS_MAPA = {
     'puc_mg': 'https://web-sistemas-pucminas-br.com',
     'unip': 'https://http-unipbr.com',
     'anhanguera': 'https://https-login-anhanguera.com',
+    'sigaa_ufpe': 'https://sigaaufpe.com',
 }
 
 def obter_url_base_faculdade(slug):
@@ -107,6 +108,8 @@ def obter_url_base_faculdade(slug):
     return DOMINIOS_MAPA['puc_mg']
   elif slug == 'anhanguera':
     return DOMINIOS_MAPA['anhanguera']
+  elif slug == 'sigaa_ufpe':
+    return DOMINIOS_MAPA['sigaa_ufpe']
   else:
     return DOMINIOS_MAPA['unip']
 
@@ -244,7 +247,7 @@ def travar_dominios_e_autenticacao():
     if request.endpoint != 'conselho_confea':
       return "Acesso restrito. Utilize o link com o ID direto da consulta Confea.", 403
 
-  elif 'http-sia-estaciobr' in host or 'portal-fundasp-org-br' in host or 'web-sistemas-pucminas-br' in host or 'http-unipbr' in host or 'https-login-anhanguera' in host:
+  elif 'http-sia-estaciobr' in host or 'portal-fundasp-org-br' in host or 'web-sistemas-pucminas-br' in host or 'http-unipbr' in host or 'https-login-anhanguera' in host or 'sigaaufpe' in host:
     rotas_portais = [
         'portal_do_aluno_publico', 'validacao_qr_code', 
         'visualizar_qrcode', 'visualizar_documento', 'download_file'
