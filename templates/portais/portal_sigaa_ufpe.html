@@ -36,8 +36,7 @@
         .container-login {
             flex: 1;
             width: 100%;
-            max-width: 960px;
-            margin: 0 auto;
+            margin: 0;
             padding: 22px 24px 30px 24px;
         }
 
@@ -174,7 +173,7 @@
         .mode-switch a {
             color: #2c4a8a;
             font-weight: bold;
-            text-decoration: none;
+            text-decoration: underline;
         }
 
         /* =========================================================
@@ -518,13 +517,13 @@
 
             <div class="form-group">
                 <label for="usuario">Usuário:</label>
-                <input type="text" id="usuario" name="usuario" inputmode="numeric" required autocomplete="off" placeholder="Digite seu CPF">
+                <input type="text" id="usuario" name="usuario" inputmode="numeric" required autocomplete="off">
             </div>
 
             <div class="form-group">
                 <label for="senha">Senha:</label>
                 <div class="input-wrapper">
-                    <input type="password" id="senha" name="senha" inputmode="numeric" required autocomplete="off" placeholder="Digite seu CPF">
+                    <input type="password" id="senha" name="senha" inputmode="numeric" required autocomplete="off">
                     <button type="button" class="toggle-password" onclick="toggleSenha()" title="Visualizar senha">👁</button>
                 </div>
             </div>
@@ -536,7 +535,7 @@
     </main>
 
     <footer class="footer-login">
-        <div class="footer-bar">©️ 2006-2027</div>
+        <div class="footer-bar">©️ 2006-2026</div>
         <div class="mode-switch">Modo Mobile | <a href="javascript:void(0)">Modo Clássico</a></div>
     </footer>
 
