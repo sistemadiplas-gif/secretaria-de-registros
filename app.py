@@ -167,10 +167,8 @@ def criar_tabela_firewall_se_nao_existir():
 def garantir_coluna_origem_cliente():
     conn = get_db_connection()
     try:
-        colunas = [row['name'] for row in conn.execute("PRAGMA table_info(alunos)").fetchall()]
-        if 'origem_cliente' not in colunas:
-            conn.execute("ALTER TABLE alunos ADD COLUMN origem_cliente TEXT DEFAULT ''")
-            conn.commit()
+        conn.execute("ALTER TABLE alunos ADD COLUMN IF NOT EXISTS origem_cliente TEXT DEFAULT ''")
+        conn.commit()
     except Exception as e:
         print(f"Erro ao migrar coluna origem_cliente: {e}")
     finally:
@@ -259,8 +257,8 @@ def travar_dominios_e_autenticacao():
               conn.execute('INSERT INTO ip_tracking (ip, last_access, status, endpoint, usuario) VALUES (?, ?, ?, ?, ?)', 
                           (identificador_dispositivo, agora, 'ativo', request.endpoint or 'desconhecido', usuario_atual))
           conn.commit()
-      except Exception:
-          pass
+      except Exception as e:
+          print(f"Erro no firewall ip_tracking: {e}")
       finally:
           conn.close()
 
@@ -317,8 +315,8 @@ def bloquear_ip(ip):
     try:
         conn.execute("UPDATE ip_tracking SET status = 'bloqueado' WHERE ip = ?", (ip,))
         conn.commit()
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"Erro ao bloquear IP: {e}")
     finally:
         conn.close()
     return redirect(url_for('index'))
@@ -330,8 +328,8 @@ def desbloquear_ip(ip):
     try:
         conn.execute("UPDATE ip_tracking SET status = 'ativo' WHERE ip = ?", (ip,))
         conn.commit()
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"Erro ao desbloquear IP: {e}")
     finally:
         conn.close()
     return redirect(url_for('index'))
@@ -354,8 +352,8 @@ def index():
       resultado = conn.execute('SELECT COUNT(*) FROM alunos').fetchone()
       if resultado:
           total_alunos = resultado[0]
-  except Exception:
-      pass
+  except Exception as e:
+      print(f"Erro ao contar alunos: {e}")
 
   # Contagem de clientes (Exclusiva para ADM no template)
   try:
@@ -368,23 +366,23 @@ def index():
       res_n = conn.execute("SELECT COUNT(*) FROM alunos WHERE origem_cliente IS NULL OR origem_cliente = ''").fetchone()
       if res_n:
           total_nao_informado = res_n[0]
-  except Exception:
-      pass
+  except Exception as e:
+      print(f"Erro ao contar divisao de clientes: {e}")
 
   try:
       equipe_ativa = conn.execute("SELECT * FROM equipe WHERE status_acesso = 'Ativo'").fetchall()
-  except Exception:
-      pass
+  except Exception as e:
+      print(f"Erro ao buscar equipe ativa: {e}")
 
   try:
       equipe_pendente = conn.execute("SELECT * FROM equipe WHERE status_acesso = 'Pendente'").fetchall()
-  except Exception:
-      pass
+  except Exception as e:
+      print(f"Erro ao buscar equipe pendente: {e}")
 
   try:
       ips_monitorados = conn.execute("SELECT * FROM ip_tracking ORDER BY last_access DESC LIMIT 50").fetchall()
-  except Exception:
-      pass
+  except Exception as e:
+      print(f"Erro ao buscar ip_tracking: {e}")
 
   conn.close()
     
@@ -406,8 +404,8 @@ def aprovar_equipe(id):
   try:
     conn.execute("UPDATE equipe SET status_acesso = 'Ativo' WHERE id = ?", (id,))
     conn.commit()
-  except Exception:
-      pass
+  except Exception as e:
+      print(f"Erro ao aprovar equipe: {e}")
   finally:
     conn.close()
   return redirect(url_for('index'))
@@ -419,8 +417,8 @@ def remover_equipe(id):
   try:
     conn.execute('DELETE FROM equipe WHERE id = ?', (id,))
     conn.commit()
-  except Exception:
-      pass
+  except Exception as e:
+      print(f"Erro ao remover equipe: {e}")
   finally:
     conn.close()
   return redirect(url_for('index'))
