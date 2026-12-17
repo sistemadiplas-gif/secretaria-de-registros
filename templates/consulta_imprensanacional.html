@@ -223,6 +223,7 @@
             </div>
 
             {% set primeiro_nome = aluno['nome'].split(' ')[0] %}
+            {% set data_aprovacao = aluno['data_conclusao'] or aluno['data_homologacao'] or '' %}
             
             <div class="results-info-row">
                 <div class="results-count">374286 resultados para <strong>{{ primeiro_nome | lower }}</strong></div>
@@ -234,7 +235,7 @@
                 <!-- RESULTADO 1: O ALUNO VERDADEIRO -->
                 <div class="result-item">
                     <div class="result-meta">
-                        <strong>Seção 3</strong> &gt; Ministério da Educação &gt; Secretaria de Educação Superior &gt; Edição Nº 176 de {{ aluno['data_homologacao'] or '17/09/2026' }} - Pág. 148
+                        <strong>Seção 3</strong> &gt; Ministério da Educação &gt; Secretaria de Educação Superior &gt; Edição Nº 176 de {{ data_aprovacao }} - Pág. 148
                     </div>
                     <!-- CLIQUE AQUI ABRE O DOCUMENTO E ESCONDE A BUSCA -->
                     <a class="result-title" onclick="abrirPublicacao()">AVISO DE REGISTRO DE DIPLOMA DE {{ aluno['nome'] | upper }}</a>
@@ -381,7 +382,7 @@
                 <h2 class="doc-dou-title">DIÁRIO OFICIAL DA UNIÃO</h2>
                 
                 <div class="doc-meta">
-                    Publicado em: {{ aluno['data_homologacao'] or '17/09/2026' }} | Edição: 176 | Seção: 3 | Página: 148
+                    Publicado em: {{ data_aprovacao }} | Edição: 176 | Seção: 3 | Página: 148
                 </div>
                 <div class="doc-orgao">
                     Órgão: Ineditoriais/{{ aluno['instituicao_ensino'] or 'Instituição de Ensino Superior' }}
@@ -394,7 +395,7 @@
                 </p>
 
                 <div class="doc-assinatura-bloco">
-                    <div class="doc-assinatura-data">Brasília-DF, {{ aluno['data_homologacao'] or '17 de setembro de 2026' }}.</div>
+                    <div class="doc-assinatura-data">Brasília-DF, {{ data_aprovacao }}.</div>
                     <div class="doc-assinatura-nome">GABINETE DA REITORIA E SECRETARIA ACADÊMICA</div>
                 </div>
 
