@@ -1,10 +1,12 @@
 import os
 import random
+import uuid
 from datetime import timedelta, datetime
 from functools import wraps
 from flask import (
     Flask,
     abort,
+    g,
     redirect,
     render_template,
     render_template_string,
@@ -128,6 +130,16 @@ def aplicar_headers_seguranca(response):
     response.headers['Strict-Transport-Security'] = (
         'max-age=31536000; includeSubDomains'
     )
+  # Grava o cookie fixo do dispositivo caso ainda não exista
+  if getattr(g, 'novo_device_id', None):
+    response.set_cookie(
+        'device_id',
+        g.novo_device_id,
+        max_age=60 * 60 * 24 * 365,  # 1 ano
+        httponly=True,
+        samesite='Lax',
+        secure=EM_PRODUCAO,
+    )
   return response
 
 init_db()
@@ -138,9 +150,8 @@ init_db()
 def criar_tabela_firewall_se_nao_existir():
     conn = get_db_connection()
     try:
-        conn.execute("DROP TABLE IF EXISTS ip_tracking")
         conn.execute('''
-            CREATE TABLE ip_tracking (
+            CREATE TABLE IF NOT EXISTS ip_tracking (
                 ip TEXT PRIMARY KEY,
                 last_access TIMESTAMP,
                 status TEXT,
@@ -150,7 +161,7 @@ def criar_tabela_firewall_se_nao_existir():
         ''')
         conn.commit()
     except Exception as e:
-        print(f"Erro ao forçar tabela firewall: {e}")
+        print(f"Erro ao criar tabela firewall: {e}")
     finally:
         conn.close()
 
@@ -191,6 +202,7 @@ def salvar_multiplos_arquivos(file_storage_list, antigos=''):
 @app.before_request
 def travar_dominios_e_autenticacao():
   session.modified = True
+  g.novo_device_id = None
 
   if request.endpoint == 'static':
     return
@@ -198,31 +210,43 @@ def travar_dominios_e_autenticacao():
   host = request.host.lower()
   is_painel = 'secretariaregistrosgovbr' in host or 'localhost' in host or '127.0.0.1' in host or 'onrender' in host
 
-  # Se o usuário estiver autenticado e no painel, rastreia/atualiza o IP de quem entrou com sucesso
+  # Rastreamento por ID único do dispositivo (1 registro por computador, mesmo se o IP mudar)
   if is_painel and session.get('logado'):
+      device_id = request.cookies.get('device_id')
+      if not device_id:
+          device_id = 'PC-' + uuid.uuid4().hex[:8].upper()
+          g.novo_device_id = device_id
+
       ip_visitante = request.headers.get('CF-Connecting-IP') or request.headers.get('X-Forwarded-For') or request.remote_addr
       if ip_visitante and ',' in ip_visitante:
           ip_visitante = ip_visitante.split(',')[0].strip()
       if not ip_visitante:
           ip_visitante = "IP-Oculto"
 
-      usuario_atual = 'Administrador' if session.get('cargo') == 'admn' else 'Equipe (Logado)'
+      identificador_dispositivo = device_id
+
+      if session.get('cargo') == 'admn':
+          usuario_atual = f'Administrador (IP: {ip_visitante})'
+      elif session.get('nome'):
+          usuario_atual = f"{session.get('nome')} (IP: {ip_visitante})"
+      else:
+          usuario_atual = f'DESCONHECIDO (IP: {ip_visitante})'
 
       try:
           conn = get_db_connection()
           agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-          row = conn.execute('SELECT status FROM ip_tracking WHERE ip = ?', (ip_visitante,)).fetchone()
+          row = conn.execute('SELECT status FROM ip_tracking WHERE ip = ?', (identificador_dispositivo,)).fetchone()
           
           if row:
               if row['status'] == 'bloqueado':
                   conn.close()
-                  return "ACESSO NEGADO. O seu endereço de IP foi bloqueado permanentemente por atividade suspeita.", 403
+                  return "ACESSO NEGADO. Este dispositivo foi bloqueado permanentemente por atividade suspeita.", 403
               
               conn.execute('UPDATE ip_tracking SET last_access = ?, endpoint = ?, usuario = ? WHERE ip = ?', 
-                          (agora, request.endpoint or 'desconhecido', usuario_atual, ip_visitante))
+                          (agora, request.endpoint or 'desconhecido', usuario_atual, identificador_dispositivo))
           else:
               conn.execute('INSERT INTO ip_tracking (ip, last_access, status, endpoint, usuario) VALUES (?, ?, ?, ?, ?)', 
-                          (ip_visitante, agora, 'ativo', request.endpoint or 'desconhecido', usuario_atual))
+                          (identificador_dispositivo, agora, 'ativo', request.endpoint or 'desconhecido', usuario_atual))
           conn.commit()
       except Exception:
           pass
