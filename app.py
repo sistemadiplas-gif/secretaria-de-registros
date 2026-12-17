@@ -750,6 +750,7 @@ def validacao_qr_code(faculdade_slug, identificador):
         aluno=aluno,
         url_base=request.host_url,
         logado_portal=True,
+        abrir_graduacao=True,
         erro=None,
     )
   except Exception:
@@ -759,6 +760,7 @@ def validacao_qr_code(faculdade_slug, identificador):
           aluno=aluno,
           url_base=request.host_url,
           logado_portal=True,
+          abrir_graduacao=True,
           erro=None,
       )
     except:

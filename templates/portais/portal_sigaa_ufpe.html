@@ -1,997 +1,766 @@
-import os
-import random
-from datetime import timedelta, datetime
-from functools import wraps
-from flask import (
-    Flask,
-    abort,
-    redirect,
-    render_template,
-    render_template_string,
-    request,
-    send_from_directory,
-    session,
-    url_for,
-)
-from flask_wtf import CSRFProtect
-from werkzeug.middleware.proxy_fix import ProxyFix
-from werkzeug.security import check_password_hash, generate_password_hash
-from werkzeug.utils import secure_filename
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UFPE - SIGAA - Sistema Integrado de Gestão de Atividades Acadêmicas</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, Helvetica, sans-serif;
+        }
 
-# --- NOSSOS NOVOS MÓDULOS (BLUEPRINTS E BANCO) ---
-from database import get_db_connection, init_db
-from blueprints.auth import auth_bp
+        /* =========================================================
+           TELA 1: LOGIN (UFPE - SIGAA MOBILE)
+        ========================================================= */
+        body.tela-login {
+            background: linear-gradient(180deg, #dbe6f2 0%, #eef4fb 45%, #dbe6f2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: #222222;
+        }
 
-app = Flask(_name_)
+        .header-login {
+            background-color: #3d4e85;
+            color: #ffffff;
+            text-align: center;
+            font-size: 16px;
+            font-weight: bold;
+            padding: 10px 15px;
+            border-bottom: 3px solid #a87b3b;
+        }
 
-# REGISTRANDO O BLUEPRINT DE AUTENTICAÇÃO
-app.register_blueprint(auth_bp)
+        .container-login {
+            flex: 1;
+            width: 100%;
+            margin: 0;
+            padding: 22px 24px 30px 24px;
+        }
 
-# ==========================================
-# CONFIGURAÇÕES DE SEGURANÇA SÊNIOR
-# ==========================================
-app.secret_key = os.environ.get('SECRET_KEY', 'kR9#m2Pq!v8Z$xL5@nW3*yT7^c4F1bN0')
+        .system-title {
+            text-align: center;
+            font-size: 15px;
+            color: #1a1a1a;
+            margin-bottom: 18px;
+        }
 
-csrf = CSRFProtect(app)
+        .warning-box {
+            text-align: center;
+            font-size: 14px;
+            line-height: 1.4;
+            color: #1a1a1a;
+            margin-bottom: 36px;
+        }
 
-EM_PRODUCAO = 'RENDER' in os.environ
+        .warning-box .alert-title {
+            color: #d11a1a;
+            font-size: 13px;
+            display: block;
+            margin-bottom: 3px;
+            font-weight: bold;
+        }
 
-app.config['SESSION_COOKIE_SECURE'] = EM_PRODUCAO
-app.config['SESSION_COOKIE_HTTPONLY'] = True
-app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
-app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(minutes=50)
-app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024
+        .error-msg {
+            background-color: #fde8e8;
+            color: #c81e1e;
+            border: 1px solid #f8b4b4;
+            border-radius: 5px;
+            padding: 8px 12px;
+            font-size: 13px;
+            text-align: center;
+            margin-bottom: 16px;
+        }
 
-app.wsgi_app = ProxyFix(
-    app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1
-)
+        .form-group {
+            margin-bottom: 14px;
+        }
 
-UPLOAD_FOLDER = os.path.join(app.root_path, 'static', 'uploads')
-app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            color: #222222;
+            margin-bottom: 6px;
+        }
 
-if not os.path.exists(UPLOAD_FOLDER):
-  os.makedirs(UPLOAD_FOLDER)
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
 
-ADMIN_USUARIO = os.environ.get('ADMIN_USUARIO', 'admn')
-ADMIN_SENHA = os.environ.get('ADMIN_SENHA', '992136520Fe.')
+        .form-group input {
+            width: 100%;
+            height: 38px;
+            padding: 6px 40px 6px 10px;
+            font-size: 14px;
+            color: #111111;
+            background-color: #ffffff;
+            border: 1px solid #b5b5b5;
+            border-radius: 6px;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+            outline: none;
+        }
 
-# ==========================================
-# TRATAMENTO DE ERROS PERSONALIZADOS
-# ==========================================
-@app.errorhandler(404)
-def pagina_nao_encontrada(e):
-    return render_template_string('''
-        <div style="font-family: Arial; text-align: center; padding-top: 100px;">
-            <h1 style="color: #8a1c22; font-size: 50px;">404</h1>
-            <h2>Página não encontrada</h2>
-            <p style="color: #666;">O documento ou portal que está a tentar aceder não existe ou foi movido.</p>
-            <a href="/" style="text-decoration: none; color: white; background: #8a1c22; padding: 10px 20px; border-radius: 5px; display: inline-block; margin-top: 20px;">Voltar ao Início</a>
+        .form-group input:focus {
+            border-color: #5c70a8;
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 10px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            color: #555555;
+            padding: 4px;
+        }
+
+        .btn-login {
+            display: block;
+            width: 100%;
+            height: 38px;
+            font-size: 15px;
+            font-weight: bold;
+            color: #2f3b4c;
+            background: linear-gradient(180deg, #ffffff 0%, #f0f0f0 50%, #e0e0e0 100%);
+            border: 1px solid #a9a9a9;
+            border-radius: 5px;
+            cursor: pointer;
+            text-align: center;
+            text-decoration: none;
+            line-height: 36px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+        }
+
+        .btn-login:hover {
+            background: linear-gradient(180deg, #f9f9f9 0%, #e8e8e8 100%);
+        }
+
+        .btn-entrar {
+            margin-top: 12px;
+        }
+
+        .btn-publica {
+            margin-top: 32px;
+        }
+
+        .footer-login {
+            margin-top: auto;
+        }
+
+        .footer-bar {
+            background-color: #3d4e85;
+            color: #ffffff;
+            text-align: center;
+            font-size: 13px;
+            font-weight: bold;
+            padding: 10px 15px;
+            border-top: 3px solid #a87b3b;
+        }
+
+        .mode-switch {
+            background-color: #f4f7fb;
+            text-align: center;
+            font-size: 12px;
+            color: #222222;
+            padding: 10px 10px;
+        }
+
+        .mode-switch a {
+            color: #2c4a8a;
+            font-weight: bold;
+            text-decoration: underline;
+        }
+
+        /* =========================================================
+           TELA 2: MÓDULOS / MENU PRINCIPAL SIGAA
+        ========================================================= */
+        body.tela-modulos {
+            background-color: #e4e8ee;
+            font-size: 11px;
+            color: #222222;
+            padding: 10px;
+        }
+
+        .sigaa-shell {
+            max-width: 1024px;
+            margin: 0 auto;
+            background: #ffffff;
+            border: 1px solid #999999;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+        }
+
+        .topbar {
+            background: linear-gradient(180deg, #4b5f9e 0%, #2e3e72 100%);
+            color: #ffffff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 12px;
+            border-bottom: 3px solid #a87b3b;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .topbar-left {
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .topbar-left span {
+            font-weight: normal;
+            font-size: 11px;
+            margin-left: 6px;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 11px;
+        }
+
+        .topbar-right a,
+        .topbar-right button {
+            color: #ffffff;
+            text-decoration: none;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 11px;
+        }
+
+        .topbar-right a:hover,
+        .topbar-right button:hover {
+            text-decoration: underline;
+        }
+
+        .subbar {
+            background: #cfd9e8;
+            border-bottom: 1px solid #a3b5cc;
+            padding: 6px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .subbar-info {
+            font-size: 10px;
+            color: #333333;
+        }
+
+        .subbar-links {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .subbar-links span {
+            font-size: 11px;
+            color: #1f335c;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1.55fr 1fr;
+            gap: 14px;
+            padding: 12px;
+        }
+
+        @media (max-width: 780px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .section-title {
+            font-size: 12px;
+            font-weight: bold;
+            color: #2f3e6e;
+            border-bottom: 2px solid #9db0cb;
+            padding-bottom: 3px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .modules-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 4px;
+            margin-bottom: 14px;
+        }
+
+        .modules-grid-3 {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .portals-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+        }
+
+        @media (max-width: 600px) {
+            .modules-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .portals-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .tile {
+            border: 1px solid #c5cdd8;
+            background: linear-gradient(180deg, #f5f7fa 0%, #dbe1e9 100%);
+            text-align: center;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 76px;
+            transition: box-shadow 0.08s ease;
+        }
+
+        .tile:hover {
+            box-shadow: 0 0 0 2px #3d4e85 inset;
+        }
+
+        .tile-icon {
+            font-size: 22px;
+            padding: 10px 4px 6px 4px;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .tile-label {
+            font-size: 10px;
+            font-weight: bold;
+            color: #ffffff;
+            padding: 4px 3px;
+            line-height: 1.15;
+            min-height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .bg-gray { background: #8f969e; }
+        .bg-blue { background: #3b5998; }
+        .bg-lightblue { background: #6b88c0; }
+        .bg-darkgray { background: #777c82; }
+
+        /* Modais */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-box {
+            background: #ffffff;
+            width: 100%;
+            max-width: 680px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 2px solid #3d4e85;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            background: #3d4e85;
+            color: #ffffff;
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #a87b3b;
+        }
+
+        .modal-header h3 {
+            font-size: 14px;
+        }
+
+        .modal-close {
+            background: #c82333;
+            color: #ffffff;
+            border: none;
+            padding: 4px 10px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        .modal-body {
+            padding: 16px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .info-table th,
+        .info-table td {
+            border: 1px solid #cbd5e1;
+            padding: 6px 8px;
+            text-align: left;
+            font-size: 12px;
+        }
+
+        .info-table th {
+            background: #edf2f7;
+            color: #2d3748;
+            width: 34%;
+        }
+
+        .status-badge {
+            display: inline-block;
+            background: #15803d;
+            color: #ffffff;
+            font-weight: bold;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 11px;
+        }
+
+        .doc-links {
+            margin-top: 14px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .doc-btn {
+            background: #3d4e85;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 6px 12px;
+            font-size: 11px;
+            font-weight: bold;
+            border-radius: 3px;
+        }
+
+        .doc-btn:hover {
+            background: #2c3a66;
+        }
+
+        .student-banner {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            background: #f1f5f9;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            margin-bottom: 10px;
+        }
+
+        .student-banner img {
+            width: 72px;
+            height: 90px;
+            object-fit: cover;
+            border: 1px solid #64748b;
+        }
+
+        .student-name {
+            font-size: 14px;
+            color: #1e3a8a;
+        }
+    </style>
+</head>
+<body class="{% if not logado_portal %}tela-login{% else %}tela-modulos{% endif %}">
+
+{% if not logado_portal %}
+    <!-- ========================= TELA 1: LOGIN ========================= -->
+    <header class="header-login">
+        UFPE - SIGAA Mobile
+    </header>
+
+    <main class="container-login">
+        <div class="system-title">
+            UFPE - SIGAA - Sistema Integrado de Gestão de Atividades Acadêmicas
         </div>
-    '''), 404
 
-@app.errorhandler(500)
-def erro_interno_servidor(e):
-    return render_template_string('''
-        <div style="font-family: Arial; text-align: center; padding-top: 100px;">
-            <h1 style="color: #333; font-size: 50px;">500</h1>
-            <h2>Erro Interno do Servidor</h2>
-            <p style="color: #666;">Ocorreu um erro temporário no servidor de base de dados. Por favor, volte ao ecrã inicial e tente novamente.</p>
-            <a href="/" style="text-decoration: none; color: white; background: #333; padding: 10px 20px; border-radius: 5px; display: inline-block; margin-top: 20px;">Voltar ao Início</a>
+        <div class="warning-box">
+            <span class="alert-title">ATENÇÃO!</span>
+            O sistema diferencia letras maiúsculas de minúsculas APENAS na senha, portanto ela deve ser digitada da mesma maneira que no cadastro.
         </div>
-    '''), 500
-
-# ==========================================
-# MAPEAMENTO DE DOMÍNIOS
-# ==========================================
-DOMINIOS_MAPA = {
-    'painel': 'https://secretariaregistrosgovbr.com',
-    'consulta_xml': 'https://http-verficadordiplomadigitalmecgovbr.com',
-    'dou': 'https://http-govbr.com',
-    'cna': 'https://https-cna-oab-org-br.com',
-    'confea': 'https://https-consultaprofissional-confea-org-br.com',
-    'estacio': 'https://http-sia-estaciobr.com', 
-    'puc_sp': 'https://portal-fundasp-org-br.com',
-    'puc_mg': 'https://web-sistemas-pucminas-br.com',
-    'unip': 'https://http-unipbr.com',
-    'anhanguera': 'https://https-login-anhanguera.com',
-    'sigaa_ufpe': 'https://sigaaufpe.com',
-}
-
-def obter_url_base_faculdade(slug):
-  if slug == 'unip':
-    return DOMINIOS_MAPA['unip']
-  elif slug == 'sia_estacio_br':
-    return DOMINIOS_MAPA['estacio']
-  elif slug == 'puc_sp':
-    return DOMINIOS_MAPA['puc_sp']
-  elif slug == 'puc_mg':
-    return DOMINIOS_MAPA['puc_mg']
-  elif slug == 'anhanguera':
-    return DOMINIOS_MAPA['anhanguera']
-  elif slug == 'sigaa_ufpe':
-    return DOMINIOS_MAPA['sigaa_ufpe']
-  else:
-    return DOMINIOS_MAPA['unip']
-
-def normalizar_cpf(cpf):
-  return ''.join(filter(str.isdigit, str(cpf or '')))
-
-@app.after_request
-def aplicar_headers_seguranca(response):
-  response.headers['X-Content-Type-Options'] = 'nosniff'
-  response.headers['X-Frame-Options'] = 'SAMEORIGIN'
-  response.headers['X-XSS-Protection'] = '1; mode=block'
-  response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
-  response.headers['Pragma'] = 'no-cache'
-  response.headers['Expires'] = '0'
-  if EM_PRODUCAO:
-    response.headers['Strict-Transport-Security'] = (
-        'max-age=31536000; includeSubDomains'
-    )
-  return response
-
-init_db()
-
-# ==========================================
-# GESTÃO INTELIGENTE DA TABELA DE FIREWALL
-# ==========================================
-def criar_tabela_firewall_se_nao_existir():
-    conn = get_db_connection()
-    try:
-        conn.execute("DROP TABLE IF EXISTS ip_tracking")
-        conn.execute('''
-            CREATE TABLE ip_tracking (
-                ip TEXT PRIMARY KEY,
-                last_access TIMESTAMP,
-                status TEXT,
-                endpoint TEXT,
-                usuario TEXT
-            )
-        ''')
-        conn.commit()
-    except Exception as e:
-        print(f"Erro ao forçar tabela firewall: {e}")
-    finally:
-        conn.close()
-
-criar_tabela_firewall_se_nao_existir()
-
-# ==========================================
-# FUNÇÕES DE UPLOAD E VALIDAÇÃO DE EXTENSÃO
-# ==========================================
-ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'pdf'}
-
-def allowed_file(filename):
-    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
-
-def salvar_arquivo(file_storage):
-  if file_storage and file_storage.filename != '':
-    if allowed_file(file_storage.filename):
-        filename = secure_filename(file_storage.filename)
-        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
-        file_storage.save(filepath)
-        return filename
-  return ''
-
-def salvar_multiplos_arquivos(file_storage_list, antigos=''):
-  nomes_salvos = [f for f in antigos.split('|') if f.strip()] if antigos else []
-  for f in file_storage_list:
-    if f and f.filename != '':
-      if allowed_file(f.filename):
-          filename = secure_filename(f.filename)
-          filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
-          f.save(filepath)
-          if filename not in nomes_salvos:
-            nomes_salvos.append(filename)
-  return '|'.join(nomes_salvos) if nomes_salvos else ''
-
-# ==========================================
-# ROTEADOR DE DOMÍNIOS E AUTENTICAÇÃO
-# ==========================================
-@app.before_request
-def travar_dominios_e_autenticacao():
-  session.modified = True
-
-  if request.endpoint == 'static':
-    return
-
-  host = request.host.lower()
-  is_painel = 'secretariaregistrosgovbr' in host or 'localhost' in host or '127.0.0.1' in host or 'onrender' in host
-
-  # Se o usuário estiver autenticado e no painel, rastreia/atualiza o IP de quem entrou com sucesso
-  if is_painel and session.get('logado'):
-      ip_visitante = request.headers.get('CF-Connecting-IP') or request.headers.get('X-Forwarded-For') or request.remote_addr
-      if ip_visitante and ',' in ip_visitante:
-          ip_visitante = ip_visitante.split(',')[0].strip()
-      if not ip_visitante:
-          ip_visitante = "IP-Oculto"
-
-      usuario_atual = 'Administrador' if session.get('cargo') == 'admn' else 'Equipe (Logado)'
-
-      try:
-          conn = get_db_connection()
-          agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-          row = conn.execute('SELECT status FROM ip_tracking WHERE ip = ?', (ip_visitante,)).fetchone()
-          
-          if row:
-              if row['status'] == 'bloqueado':
-                  conn.close()
-                  return "ACESSO NEGADO. O seu endereço de IP foi bloqueado permanentemente por atividade suspeita.", 403
-              
-              conn.execute('UPDATE ip_tracking SET last_access = ?, endpoint = ?, usuario = ? WHERE ip = ?', 
-                          (agora, request.endpoint or 'desconhecido', usuario_atual, ip_visitante))
-          else:
-              conn.execute('INSERT INTO ip_tracking (ip, last_access, status, endpoint, usuario) VALUES (?, ?, ?, ?, ?)', 
-                          (ip_visitante, agora, 'ativo', request.endpoint or 'desconhecido', usuario_atual))
-          conn.commit()
-      except Exception:
-          pass
-      finally:
-          conn.close()
-
-  if 'http-verficadordiplomadigitalmecgovbr' in host:
-    rotas_xml = ['consulta_xml', 'consulta_xml_direta', 'validar_xml']
-    if request.endpoint not in rotas_xml:
-      return redirect(url_for('consulta_xml'))
-
-  elif 'http-govbr' in host:
-    rotas_dou = ['imprensanacional_busca', 'imprensanacional_consulta']
-    if request.endpoint not in rotas_dou:
-      return redirect(url_for('imprensanacional_busca'))
-
-  elif 'https-cna-oab' in host:
-    if request.endpoint != 'conselho_oab':
-      return "Acesso restrito. Utilize o link com o ID direto da consulta CNA.", 403
-
-  elif 'https-consultaprofissional-confea' in host:
-    if request.endpoint != 'conselho_confea':
-      return "Acesso restrito. Utilize o link com o ID direto da consulta Confea.", 403
-
-  elif 'http-sia-estaciobr' in host or 'portal-fundasp-org-br' in host or 'web-sistemas-pucminas-br' in host or 'http-unipbr' in host or 'https-login-anhanguera' in host or 'sigaaufpe' in host:
-    rotas_portais = [
-        'portal_do_aluno_publico', 'validacao_qr_code', 
-        'visualizar_qrcode', 'visualizar_documento', 'download_file'
-    ]
-    if request.endpoint not in rotas_portais:
-      return "Acesso restrito ao portal do aluno. Utilize o link oficial do seu QR Code ou Matrícula.", 403
-
-  else:
-    rotas_livres = [
-        'auth.login', 'auth.solicitar_acesso', 'portal_do_aluno_publico', 'validacao_qr_code', 
-        'consulta_xml', 'consulta_xml_direta', 'validar_xml', 'imprensanacional_consulta', 'imprensanacional_busca', 
-        'download_file', 'visualizar_documento', 'conselho_oab', 'conselho_confea', 'visualizar_qrcode', 'gerar_posse', 'gerar_exercicio'
-    ]
-    if request.endpoint not in rotas_livres and not session.get('logado'):
-      return redirect(url_for('auth.login'))
-
-def somente_admn(f):
-  @wraps(f)
-  def wrapper(*args, **kwargs):
-    if session.get('cargo') != 'admn':
-      abort(403)
-    return f(*args, **kwargs)
-  return wrapper
-
-# ==========================================
-# ROTAS DO FIREWALL (SÓ PARA ADMIN)
-# ==========================================
-@app.route('/bloquear_ip/<ip>', methods=['POST'])
-@somente_admn
-def bloquear_ip(ip):
-    conn = get_db_connection()
-    try:
-        conn.execute("UPDATE ip_tracking SET status = 'bloqueado' WHERE ip = ?", (ip,))
-        conn.commit()
-    except Exception:
-        pass
-    finally:
-        conn.close()
-    return redirect(url_for('index'))
-
-@app.route('/desbloquear_ip/<ip>', methods=['POST'])
-@somente_admn
-def desbloquear_ip(ip):
-    conn = get_db_connection()
-    try:
-        conn.execute("UPDATE ip_tracking SET status = 'ativo' WHERE ip = ?", (ip,))
-        conn.commit()
-    except Exception:
-        pass
-    finally:
-        conn.close()
-    return redirect(url_for('index'))
-
-# ==========================================
-# ROTAS DO SISTEMA INTERNO
-# ==========================================
-@app.route('/')
-def index():
-  conn = get_db_connection()
-  total_alunos = 0
-  equipe_ativa = []
-  equipe_pendente = []
-  ips_monitorados = []
-  
-  try:
-      resultado = conn.execute('SELECT COUNT(*) FROM alunos').fetchone()
-      if resultado:
-          total_alunos = resultado[0]
-  except Exception:
-      pass
-
-  try:
-      equipe_ativa = conn.execute("SELECT * FROM equipe WHERE status_acesso = 'Ativo'").fetchall()
-  except Exception:
-      pass
-
-  try:
-      equipe_pendente = conn.execute("SELECT * FROM equipe WHERE status_acesso = 'Pendente'").fetchall()
-  except Exception:
-      pass
-
-  try:
-      ips_monitorados = conn.execute("SELECT * FROM ip_tracking ORDER BY last_access DESC LIMIT 50").fetchall()
-  except Exception:
-      pass
-
-  conn.close()
-    
-  return render_template(
-      'index.html', 
-      total=total_alunos, 
-      ativos=equipe_ativa, 
-      pendentes=equipe_pendente,
-      ips_monitorados=ips_monitorados
-  )
-
-@app.route('/aprovar_equipe/<int:id>', methods=['POST'])
-@somente_admn
-def aprovar_equipe(id):
-  conn = get_db_connection()
-  try:
-    conn.execute("UPDATE equipe SET status_acesso = 'Ativo' WHERE id = ?", (id,))
-    conn.commit()
-  except Exception:
-      pass
-  finally:
-    conn.close()
-  return redirect(url_for('index'))
-
-@app.route('/remover_equipe/<int:id>', methods=['POST'])
-@somente_admn
-def remover_equipe(id):
-  conn = get_db_connection()
-  try:
-    conn.execute('DELETE FROM equipe WHERE id = ?', (id,))
-    conn.commit()
-  except Exception:
-      pass
-  finally:
-    conn.close()
-  return redirect(url_for('index'))
-
-@app.route('/cadastro', methods=['GET', 'POST'])
-def cadastro():
-  if request.method == 'POST':
-    dados = request.form
-    foto_file = request.files.get('foto_file')
-    frente_file = request.files.get('diploma_frente_file')
-    verso_file = request.files.get('diploma_verso_file')
-    cert_files = request.files.getlist('certificado_file')
-    hist_files = request.files.getlist('historico_file')
-    outros_files = request.files.getlist('outros_file')
-
-    foto = salvar_arquivo(foto_file) or dados.get('foto_antiga', '')
-    diploma_frente = salvar_arquivo(frente_file) or dados.get('frente_antiga', '')
-    diploma_verso = salvar_arquivo(verso_file) or dados.get('verso_antiga', '')
-    certificado = salvar_multiplos_arquivos(cert_files, dados.get('cert_antigo', ''))
-    historico = salvar_multiplos_arquivos(hist_files, dados.get('hist_antigo', ''))
-    outros_docs = salvar_multiplos_arquivos(outros_files, dados.get('outros_antigo', ''))
-
-    cpf = normalizar_cpf(dados['cpf'])
-
-    conn = get_db_connection()
-    try:
-      duplicado = conn.execute('SELECT nome FROM alunos WHERE cpf = ?', (cpf,)).fetchone()
-      
-      if duplicado:
-          return f"Erro: O CPF digitado já está cadastrado para o aluno(a) {duplicado['nome']}. Volte a página e verifique os dados.", 400
-
-      conn.execute(
-          '''
-              INSERT INTO alunos (
-                  nome, cpf, rg, orgao_rg, data_expedicao, data_nascimento, naturalidade, filiacao, endereco, foto, 
-                  tipo_curso, curso, grau_academico, instituicao_ensino, data_inicio, data_conclusao, 
-                  carga_horaria, matricula, registro_validacao, gerar_qrcode, 
-                  diploma_frente, diploma_verso, certificado, historico, outros_docs,
-                  edital_concurso, data_homologacao, dados_nomeacao, data_posse, data_exercicio, esfera_concurso, local_esfera,
-                  orgao, numero_registro, uf_registro, faculdade_slug
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-          ''',
-          (
-              dados['nome'], cpf, dados['rg'], dados['orgao_rg'], dados['data_expedicao'],
-              dados['data_nascimento'], dados['naturalidade'], dados['filiacao'], dados['endereco'], foto,
-              dados['tipo_curso'], dados['curso'], dados.get('grau_academico', ''),
-              dados.get('instituicao_ensino', ''), dados.get('data_inicio', ''),
-              dados.get('data_conclusao', ''), dados.get('carga_horaria', ''), dados['matricula'],
-              dados.get('registro_validacao', ''), dados.get('gerar_qrcode', 'Não'),
-              diploma_frente, diploma_verso, certificado, historico, outros_docs,
-              dados.get('edital_concurso', ''), dados.get('data_homologacao', ''),
-              dados.get('dados_nomeacao', ''), dados.get('data_posse', ''), dados.get('data_exercicio', ''),
-              dados.get('esfera_concurso', 'Federal'), dados.get('local_esfera', ''),
-              dados.get('orgao', ''), dados.get('numero_registro', ''),
-              dados.get('uf_registro', ''), dados.get('faculdade_slug', 'unip'),
-          ),
-      )
-      conn.commit()
-    except Exception as e:
-        return f"Erro de banco de dados ao salvar: {e}", 500
-    finally:
-      conn.close()
-
-    return redirect(url_for('cadastro'))
-  return render_template('cadastro.html')
-
-@app.route('/alterar', methods=['GET', 'POST'])
-def alterar():
-  conn = get_db_connection()
-  alunos = []
-  try:
-    if request.method == 'POST':
-      termo = request.form.get('termo', '').strip()
-      if termo:
-          alunos = conn.execute(
-              'SELECT * FROM alunos WHERE nome LIKE ? OR cpf = ? ORDER BY nome ASC',
-              ('%' + termo + '%', normalizar_cpf(termo)),
-          ).fetchall()
-      else:
-          alunos = conn.execute('SELECT * FROM alunos ORDER BY nome ASC').fetchall()
-    else:
-      alunos = conn.execute('SELECT * FROM alunos ORDER BY nome ASC').fetchall()
-  except Exception:
-      pass
-  finally:
-    conn.close()
-    
-  return render_template('alterar.html', alunos=alunos)
-
-@app.route('/editar/<int:id>', methods=['GET', 'POST'])
-def editar(id):
-  conn = get_db_connection()
-  if request.method == 'POST':
-    dados = request.form
-    foto_file = request.files.get('foto_file')
-    frente_file = request.files.get('diploma_frente_file')
-    verso_file = request.files.get('diploma_verso_file')
-    cert_files = request.files.getlist('certificado_file')
-    hist_files = request.files.getlist('historico_file')
-    outros_files = request.files.getlist('outros_file')
-
-    foto = salvar_arquivo(foto_file) or dados.get('foto_antiga', '')
-    diploma_frente = salvar_arquivo(frente_file) or dados.get('frente_antiga', '')
-    diploma_verso = salvar_arquivo(verso_file) or dados.get('verso_antiga', '')
-    certificado = salvar_multiplos_arquivos(cert_files, dados.get('cert_antigo', ''))
-    historico = salvar_multiplos_arquivos(hist_files, dados.get('hist_antigo', ''))
-    outros_docs = salvar_multiplos_arquivos(outros_files, dados.get('outros_antigo', ''))
-
-    cpf = normalizar_cpf(dados['cpf'])
-
-    try:
-      duplicado = conn.execute(
-          'SELECT nome FROM alunos WHERE cpf = ? AND id != ?', 
-          (cpf, id)
-      ).fetchone()
-      
-      if duplicado:
-          return f"Erro: O CPF digitado já pertence ao aluno(a) {duplicado['nome']}. Volte a página e corrija os dados.", 400
-
-      conn.execute(
-          '''
-              UPDATE alunos SET 
-                  nome = ?, cpf = ?, rg = ?, orgao_rg = ?, data_expedicao = ?, 
-                  data_nascimento = ?, naturalidade = ?, filiacao = ?, endereco = ?, foto = ?,
-                  tipo_curso = ?, curso = ?, grau_academico = ?, instituicao_ensino = ?, 
-                  data_inicio = ?, data_conclusao = ?, carga_horaria = ?, matricula = ?, 
-                  registro_validacao = ?, gerar_qrcode = ?, 
-                  diploma_frente = ?, diploma_verso = ?, certificado = ?, historico = ?, outros_docs = ?,
-                  edital_concurso = ?, data_homologacao = ?, dados_nomeacao = ?, data_posse = ?, data_exercicio = ?, 
-                  esfera_concurso = ?, local_esfera = ?,
-                  orgao = ?, numero_registro = ?, uf_registro = ?, faculdade_slug = ?
-              WHERE id = ?
-          ''',
-          (
-              dados['nome'], cpf, dados['rg'], dados['orgao_rg'], dados['data_expedicao'],
-              dados['data_nascimento'], dados['naturalidade'], dados['filiacao'], dados['endereco'], foto,
-              dados['tipo_curso'], dados['curso'], dados.get('grau_academico', ''),
-              dados.get('instituicao_ensino', ''), dados.get('data_inicio', ''),
-              dados.get('data_conclusao', ''), dados.get('carga_horaria', ''), dados['matricula'],
-              dados.get('registro_validacao', ''), dados.get('gerar_qrcode', 'Não'),
-              diploma_frente, diploma_verso, certificado, historico, outros_docs,
-              dados.get('edital_concurso', ''), dados.get('data_homologacao', ''),
-              dados.get('dados_nomeacao', ''), dados.get('data_posse', ''), dados.get('data_exercicio', ''),
-              dados.get('esfera_concurso', 'Federal'), dados.get('local_esfera', ''),
-              dados.get('orgao', ''), dados.get('numero_registro', ''),
-              dados.get('uf_registro', ''), dados.get('faculdade_slug', 'unip'),
-              id,
-          ),
-      )
-      conn.commit()
-    except Exception as e:
-        return f"Erro ao atualizar dados: {e}", 500
-    finally:
-      conn.close()
-
-    return redirect(url_for('alterar'))
-  
-  aluno = None
-  try:
-    aluno = conn.execute('SELECT * FROM alunos WHERE id = ?', (id,)).fetchone()
-  except Exception:
-      pass
-  finally:
-    conn.close()
-    
-  return render_template('editar.html', aluno=aluno)
-
-@app.route('/excluir', methods=['GET', 'POST'])
-def excluir():
-  conn = get_db_connection()
-  alunos = []
-  try:
-    if request.method == 'POST':
-      termo = request.form.get('termo', '').strip()
-      if termo:
-          alunos = conn.execute(
-              'SELECT * FROM alunos WHERE nome LIKE ? OR cpf = ? ORDER BY nome ASC',
-              ('%' + termo + '%', normalizar_cpf(termo)),
-          ).fetchall()
-      else:
-          alunos = conn.execute('SELECT * FROM alunos ORDER BY nome ASC').fetchall()
-    else:
-      alunos = conn.execute('SELECT * FROM alunos ORDER BY nome ASC').fetchall()
-  except Exception:
-      pass
-  finally:
-    conn.close()
-    
-  return render_template('excluir.html', alunos=alunos)
-
-@app.route('/deletar/<int:id>', methods=['POST'])
-def deletar(id):
-  conn = get_db_connection()
-  try:
-    aluno = conn.execute('SELECT * FROM alunos WHERE id = ?', (id,)).fetchone()
-    if aluno:
-      colunas_arquivos = ['foto', 'diploma_frente', 'diploma_verso', 'certificado', 'historico', 'outros_docs']
-      for coluna in colunas_arquivos:
-        if aluno[coluna]:
-          arquivos = str(aluno[coluna]).split('|')
-          for arq in arquivos:
-            if arq.strip():
-              filepath = os.path.join(app.config['UPLOAD_FOLDER'], secure_filename(arq.strip()))
-              try:
-                if os.path.exists(filepath):
-                  os.remove(filepath)
-              except Exception:
-                pass
-                
-    conn.execute('DELETE FROM alunos WHERE id = ?', (id,))
-    conn.commit()
-  except Exception:
-      pass
-  finally:
-    conn.close()
-  return redirect(url_for('excluir'))
-
-@app.route('/deletar_todos', methods=['POST'])
-@somente_admn
-def deletar_todos():
-  senha_confirmacao = request.form.get('senha_confirmacao', '')
-  if senha_confirmacao != ADMIN_SENHA:
-    abort(403)
-    
-  pasta_uploads = app.config['UPLOAD_FOLDER']
-  if os.path.exists(pasta_uploads):
-    for filename in os.listdir(pasta_uploads):
-      filepath = os.path.join(pasta_uploads, filename)
-      try:
-        if os.path.isfile(filepath):
-          os.remove(filepath)
-      except Exception:
-        pass
-        
-  conn = get_db_connection()
-  try:
-    conn.execute('DELETE FROM alunos')
-    conn.commit()
-  except Exception:
-      pass
-  finally:
-    conn.close()
-  return redirect(url_for('excluir'))
-
-@app.route('/informacoes/<tipo>', methods=['GET', 'POST'])
-def informacoes(tipo):
-  titulo = 'Dossiê de Graduações e Consultas'
-  conn = get_db_connection()
-  alunos = []
-  try:
-    if request.method == 'POST':
-      termo = request.form.get('termo', '').strip()
-      if termo:
-          alunos = conn.execute(
-              'SELECT * FROM alunos WHERE nome LIKE ? OR cpf = ? ORDER BY nome ASC',
-              ('%' + termo + '%', normalizar_cpf(termo)),
-          ).fetchall()
-      else:
-          alunos = conn.execute('SELECT * FROM alunos ORDER BY nome ASC').fetchall()
-    else:
-      alunos = conn.execute('SELECT * FROM alunos ORDER BY nome ASC').fetchall()
-  except Exception:
-      pass
-  finally:
-    conn.close()
-    
-  return render_template(
-      'informacoes.html', alunos=alunos, tipo=tipo, titulo=titulo
-  )
-
-@app.route('/painel_aluno/<int:id>')
-def painel_aluno(id):
-  conn = get_db_connection()
-  aluno = None
-  try:
-    aluno = conn.execute('SELECT * FROM alunos WHERE id = ?', (id,)).fetchone()
-  except Exception:
-      pass
-  finally:
-    conn.close()
-    
-  if not aluno:
-    return 'Aluno não encontrado.', 404
-
-  slug = aluno['faculdade_slug'] if aluno['faculdade_slug'] else 'unip'
-  dominio_faculdade = obter_url_base_faculdade(slug)
-
-  url_base_custom = {
-      'painel': DOMINIOS_MAPA['painel'] + '/',
-      'xml': DOMINIOS_MAPA['consulta_xml'] + '/',
-      'dou': DOMINIOS_MAPA['dou'] + '/',
-      'cna': DOMINIOS_MAPA['cna'] + '/',
-      'confea': DOMINIOS_MAPA['confea'] + '/',
-      'portal': dominio_faculdade + '/',
-      'validacao': f'{dominio_faculdade}/validacao/{slug}/',
-  }
-
-  return render_template('painel_aluno.html', aluno=aluno, url_base=url_base_custom)
-
-@app.route('/portal_aluno/<cpf>', methods=['GET', 'POST'])
-def portal_do_aluno_publico(cpf):
-  cpf_limpo = normalizar_cpf(cpf)
-  conn = get_db_connection()
-  aluno = None
-  try:
-    aluno = conn.execute(
-        'SELECT * FROM alunos WHERE cpf = ? OR matricula = ?', (cpf_limpo, cpf)
-    ).fetchone()
-  except Exception:
-      pass
-  finally:
-    conn.close()
-    
-  if not aluno:
-    return 'Cadastro não encontrado. Verifique se o link possui o CPF ou matrícula correta.', 404
-
-  faculdade_slug = (
-      aluno['faculdade_slug'] if aluno['faculdade_slug'] else 'unip'
-  )
-
-  logado_portal = False
-  erro = None
-
-  if request.method == 'POST':
-    senha_digitada = ''.join(
-        filter(str.isdigit, request.form.get('senha', ''))
-    )
-    cpf_banco = normalizar_cpf(aluno['cpf'])
-
-    if senha_digitada and senha_digitada == cpf_banco:
-      logado_portal = True
-    else:
-      erro = 'Senha inválida (utilize o CPF).'
-
-  try:
-    return render_template(
-        f'portais/portal_{faculdade_slug}.html',
-        aluno=aluno,
-        url_base=request.host_url,
-        logado_portal=logado_portal,
-        erro=erro,
-    )
-  except Exception:
-    try:
-      return render_template(
-          f'portais/{faculdade_slug}.html',
-          aluno=aluno,
-          url_base=request.host_url,
-          logado_portal=logado_portal,
-          erro=erro,
-      )
-    except:
-      return (
-          f"O sistema tentou abrir o portal correspondente a '{faculdade_slug}',"
-          " mas o arquivo do template não foi encontrado na pasta 'portais'.",
-          404,
-      )
-
-@app.route('/validacao/<faculdade_slug>/<identificador>')
-def validacao_qr_code(faculdade_slug, identificador):
-  id_limpo = normalizar_cpf(identificador)
-  conn = get_db_connection()
-  aluno = None
-  try:
-    aluno = conn.execute('SELECT * FROM alunos WHERE cpf = ? OR matricula = ?', (id_limpo, identificador)).fetchone()
-  except Exception:
-      pass
-  finally:
-    conn.close()
-    
-  if not aluno:
-    return (
-        'Aluno não encontrado. Verifique se o CPF ou matrícula existe no banco de dados.',
-        404,
-    )
-
-  slug = aluno['faculdade_slug'] if aluno['faculdade_slug'] else faculdade_slug
-
-  try:
-    return render_template(
-        f'portais/portal_{slug}.html',
-        aluno=aluno,
-        url_base=request.host_url,
-        logado_portal=True,
-        abrir_graduacao=True,
-        erro=None,
-    )
-  except Exception:
-    try:
-      return render_template(
-          f'portais/{slug}.html',
-          aluno=aluno,
-          url_base=request.host_url,
-          logado_portal=True,
-          abrir_graduacao=True,
-          erro=None,
-      )
-    except:
-      return 'Arquivo de portal não encontrado na pasta templates/portais.', 404
-
-@app.route('/visualizar_qrcode/<cpf>')
-def visualizar_qrcode(cpf):
-  cpf = normalizar_cpf(cpf)
-  conn = get_db_connection()
-  aluno = None
-  try:
-    aluno = conn.execute('SELECT * FROM alunos WHERE cpf = ?', (cpf,)).fetchone()
-  except Exception:
-      pass
-  finally:
-    conn.close()
-    
-  if not aluno:
-    return 'Aluno não encontrado.', 404
-
-  slug = aluno['faculdade_slug'] if aluno['faculdade_slug'] else 'unip'
-  dominio_alvo = obter_url_base_faculdade(slug)
-  return redirect(f'{dominio_alvo}/validacao/{slug}/{cpf}', code=301)
-
-
-# ==========================================
-# MOTOR XML: REDIRECIONAMENTO DIRETO
-# ==========================================
-@app.route('/validar_xml/<cpf>')
-def validar_xml(cpf):
-    cpf_limpo = normalizar_cpf(cpf)
-    return redirect(url_for('consulta_xml_direta', cpf=cpf_limpo))
-
-
-@app.route('/consulta_xml', methods=['GET', 'POST'])
-def consulta_xml():
-  aluno = None
-  erro = None
-  if request.method == 'POST':
-    arquivo = request.files.get('arquivo_xml')
-    if arquivo and arquivo.filename:
-      nome_completo = secure_filename(arquivo.filename)
-      nome_base = os.path.splitext(nome_completo)[0]
-      busca_completa = f'%{nome_completo}%'
-      busca_base = f'%{nome_base}%'
-
-      conn = get_db_connection()
-      try:
-        aluno = conn.execute(
-            '''
-                  SELECT * FROM alunos 
-                  WHERE diploma_frente LIKE ? OR diploma_verso LIKE ? OR historico LIKE ? OR certificado LIKE ?
-                     OR diploma_frente LIKE ? OR diploma_verso LIKE ? OR historico LIKE ? OR certificado LIKE ?
-              ''',
-            (
-                busca_completa,
-                busca_completa,
-                busca_completa,
-                busca_completa,
-                busca_base,
-                busca_base,
-                busca_base,
-                busca_base,
-            ),
-        ).fetchone()
-      except Exception:
-          pass
-      finally:
-        conn.close()
-
-      if not aluno:
-        erro = 'Arquivo não reconhecido ou aluno não cadastrado com este documento.'
-    else:
-      erro = 'Nenhum arquivo selecionado.'
-  return render_template('consulta_xml.html', aluno=aluno, erro=erro)
-
-@app.route('/consulta/xml/<cpf>')
-def consulta_xml_direta(cpf):
-  cpf = normalizar_cpf(cpf)
-  conn = get_db_connection()
-  aluno = None
-  try:
-    aluno = conn.execute(
-        'SELECT * FROM alunos WHERE cpf = ?', (cpf,)
-    ).fetchone()
-  except Exception:
-      pass
-  finally:
-    conn.close()
-    
-  if not aluno:
-    return 'Cadastro não encontrado.', 404
-  return render_template('consulta_xml.html', aluno=aluno, erro=None)
-
-@app.route('/imprensanacional/consulta/<cpf>')
-def imprensanacional_consulta(cpf):
-  cpf = normalizar_cpf(cpf)
-  conn = get_db_connection()
-  aluno = None
-  try:
-    aluno = conn.execute(
-        'SELECT * FROM alunos WHERE cpf = ?', (cpf,)
-    ).fetchone()
-  except Exception:
-      pass
-  finally:
-    conn.close()
-    
-  if not aluno:
-    return 'Candidato não encontrado.', 404
-  return render_template(
-      'consulta_imprensanacional.html',
-      aluno=aluno,
-      url_base=DOMINIOS_MAPA['dou'] + '/',
-  )
-
-@app.route('/imprensanacional/busca')
-def imprensanacional_busca():
-  termo = request.args.get('q', '')
-  return (
-      "<div style='font-family: Arial; padding: 50px;'><h2>Pesquisa DOU:"
-      f' {termo}</h2></div>'
-  )
-
-@app.route('/download/<filename>')
-def download_file(filename):
-  baixar = request.args.get('baixar') == '1'
-  return send_from_directory(
-      app.config['UPLOAD_FOLDER'], secure_filename(filename), as_attachment=baixar
-  )
-
-@app.route('/visualizar_documento/<int:aluno_id>/<tipo_doc>')
-def visualizar_documento(aluno_id, tipo_doc):
-  conn = get_db_connection()
-  aluno = None
-  try:
-    aluno = conn.execute('SELECT * FROM alunos WHERE id = ?', (aluno_id,)).fetchone()
-  except Exception:
-      pass
-  finally:
-    conn.close()
-    
-  if not aluno:
-    return 'Aluno não encontrado.', 404
-    
-  filenames_raw = ''
-  titulo_doc = ''
-  if tipo_doc == 'certificado':
-    filenames_raw, titulo_doc = aluno['certificado'], 'Certificado de Conclusão'
-  elif tipo_doc == 'historico':
-    filenames_raw, titulo_doc = aluno['historico'], 'Histórico Escolar'
-  elif tipo_doc == 'outros':
-    filenames_raw, titulo_doc = aluno['outros_docs'], 'Outros'
-  else:
-    return abort(400)
-    
-  filenames = [
-      secure_filename(f) for f in (filenames_raw or '').split('|') if f
-  ]
-  return render_template(
-      'visualizar_combinado.html',
-      aluno=aluno,
-      filenames=filenames,
-      titulo_doc=titulo_doc,
-  )
-
-@app.route('/conselho_oab/<int:id>')
-def conselho_oab(id):
-  conn = get_db_connection()
-  aluno = None
-  try:
-    aluno = conn.execute('SELECT * FROM alunos WHERE id = ?', (id,)).fetchone()
-  except Exception:
-      pass
-  finally:
-    conn.close()
-    
-  if not aluno:
-    return 'Aluno não encontrado.', 404
-  return render_template('conselhos/conselho_oab.html', aluno=aluno)
-
-@app.route('/conselho_confea/<int:id>')
-def conselho_confea(id):
-  conn = get_db_connection()
-  aluno = None
-  try:
-    aluno = conn.execute('SELECT * FROM alunos WHERE id = ?', (id,)).fetchone()
-  except Exception:
-      pass
-  finally:
-    conn.close()
-    
-  if not aluno:
-    return 'Profissional não encontrado.', 404
-  return render_template('conselhos/conselho_confea.html', aluno=aluno)
-
-@app.route('/gerar_posse/<int:id>')
-def gerar_posse(id):
-  conn = get_db_connection()
-  aluno = None
-  try:
-    aluno = conn.execute('SELECT * FROM alunos WHERE id = ?', (id,)).fetchone()
-  except Exception:
-      pass
-  finally:
-    conn.close()
-    
-  if not aluno:
-    return 'Candidato não encontrado.', 404
-  return render_template(
-      'termo_posse.html',
-      aluno=aluno,
-      p_num=random.randint(10, 999),
-      p_ano=random.randint(2023, 2026),
-  )
-
-@app.route('/gerar_exercicio/<int:id>')
-def gerar_exercicio(id):
-  conn = get_db_connection()
-  aluno = None
-  try:
-    aluno = conn.execute('SELECT * FROM alunos WHERE id = ?', (id,)).fetchone()
-  except Exception:
-      pass
-  finally:
-    conn.close()
-    
-  if not aluno:
-    return 'Candidato não encontrado.', 404
-  return render_template('termo_exercicio.html', aluno=aluno)
-
-if _name_ == '_main_':
-  porta = int(os.environ.get('PORT', 5000))
-  app.run(host='0.0.0.0', port=porta, debug=False)
+
+        {% if erro %}
+            <div class="error-msg">{{ erro }}</div>
+        {% endif %}
+
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="usuario">Usuário:</label>
+                <input type="text" id="usuario" name="usuario" inputmode="numeric" required autocomplete="off">
+            </div>
+
+            <div class="form-group">
+                <label for="senha">Senha:</label>
+                <div class="input-wrapper">
+                    <input type="password" id="senha" name="senha" inputmode="numeric" required autocomplete="off">
+                    <button type="button" class="toggle-password" onclick="toggleSenha()" title="Visualizar senha">👁</button>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-login btn-entrar">Entrar</button>
+        </form>
+
+        <a href="javascript:void(0)" class="btn-login btn-publica" onclick="alert('Área pública disponível apenas para usuários autenticados.')">Acessar Área Pública</a>
+    </main>
+
+    <footer class="footer-login">
+        <div class="footer-bar">©️ 2006-2026</div>
+        <div class="mode-switch">Modo Mobile | <a href="javascript:void(0)">Modo Clássico</a></div>
+    </footer>
+
+    <script>
+        function toggleSenha() {
+            const input = document.getElementById('senha');
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+    </script>
+
+{% else %}
+    <!-- ========================= TELA 2: MÓDULOS ========================= -->
+    <div class="sigaa-shell" id="sigaaApp"
+         data-nome="{{ aluno['nome'] }}"
+         data-cpf="{{ aluno['cpf'] }}"
+         data-matricula="{{ aluno['matricula'] }}">
+
+        <div class="topbar">
+            <div class="topbar-left">
+                UFPE - SIGAA <span>- Sistema Integrado de Gestão de Atividades Acadêmicas</span>
+            </div>
+            <div class="topbar-right">
+                <span>A+ A-</span>
+                <span>Ajuda?</span>
+                <span>Tempo de Sessão: <strong id="timer">30:00</strong></span>
+                <a href="">SAIR</a>
+            </div>
+        </div>
+
+        <div class="subbar">
+            <div class="subbar-info">
+                <strong>DISCENTE:</strong> {{ aluno['nome'] }} | <strong>CPF:</strong> {{ aluno['cpf'] }}<br>
+                COORDENADORIA DE TECNOLOGIA DA INFORMAÇÃO E COMUNICAÇÃO (12.28.01.93)
+            </div>
+            <div class="subbar-links">
+                <span onclick="abrirAleatorio('Módulos')">📁 Módulos</span>
+                <span onclick="abrirAleatorio('Caixa Postal')">✉️ Caixa Postal</span>
+                <span onclick="abrirAleatorio('Área Admin.')">⚙️ Área Admin.</span>
+                <span onclick="abrirAleatorio('Alterar senha')">🔑 Alterar senha</span>
+            </div>
+        </div>
+
+        <div class="content-grid">
+            <!-- COLUNA ESQUERDA: MENU PRINCIPAL + OUTROS SISTEMAS -->
+            <div>
+                <div class="section-title">Menu Principal</div>
+                <div class="modules-grid">
+                    <div class="tile" onclick="abrirAleatorio('Infantil')"><div class="tile-icon">🧸</div><div class="tile-label bg-gray">Infantil</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Fundamental')"><div class="tile-icon">📘</div><div class="tile-label bg-gray">Fundamental</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Médio')"><div class="tile-icon">✏️</div><div class="tile-label bg-gray">Médio</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Técnico')"><div class="tile-icon">🔧</div><div class="tile-label bg-gray">Técnico</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Técnico Integrado')"><div class="tile-icon">📐</div><div class="tile-label bg-gray">Técnico Integrado</div></div>
+
+                    <!-- OPÇÃO PRINCIPAL: GRADUAÇÃO (DADOS EXATOS) -->
+                    <div class="tile" onclick="abrirGraduacao()">
+                        <div class="tile-icon">🎓</div>
+                        <div class="tile-label bg-blue">Graduação</div>
+                    </div>
+
+                    <div class="tile" onclick="abrirAleatorio('Lato Sensu')"><div class="tile-icon">📂</div><div class="tile-label bg-gray">Lato Sensu</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Stricto Sensu')"><div class="tile-icon">💼</div><div class="tile-label bg-blue">Stricto Sensu</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Formação Complementar')"><div class="tile-icon">📜</div><div class="tile-label bg-gray">Formação Complementar</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Ações Acadêmicas Integradas')"><div class="tile-icon">🧩</div><div class="tile-label bg-blue">Ações Acadêmicas Integradas</div></div>
+
+                    <div class="tile" onclick="abrirAleatorio('Ensino a Distância')"><div class="tile-icon">💻</div><div class="tile-label bg-gray">Ensino a Distância</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Pesquisa')"><div class="tile-icon">🔬</div><div class="tile-label bg-lightblue">Pesquisa</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Extensão')"><div class="tile-icon">🤝</div><div class="tile-label bg-blue">Extensão</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Monitoria')"><div class="tile-icon">👨‍🏫</div><div class="tile-label bg-gray">Monitoria</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Assistência ao Estudante')"><div class="tile-icon">🩺</div><div class="tile-label bg-gray">Assistência ao Estudante</div></div>
+
+                    <div class="tile" onclick="abrirAleatorio('Ouvidoria')"><div class="tile-icon">📞</div><div class="tile-label bg-gray">Ouvidoria</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Ambientes Virtuais')"><div class="tile-icon">🌐</div><div class="tile-label bg-blue">Ambientes Virtuais</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Produção Intelectual')"><div class="tile-icon">📚</div><div class="tile-label bg-gray">Produção Intelectual</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Biblioteca')"><div class="tile-icon">🏛️</div><div class="tile-label bg-blue">Biblioteca</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Diplomas')"><div class="tile-icon">📄</div><div class="tile-label bg-gray">Diplomas</div></div>
+
+                    <div class="tile" onclick="abrirAleatorio('Central de Estágios')"><div class="tile-icon">🏢</div><div class="tile-label bg-gray">Central de Estágios</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Residências em Saúde')"><div class="tile-icon">⚕️</div><div class="tile-label bg-gray">Residências em Saúde</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Processo Seletivo')"><div class="tile-icon">🎯</div><div class="tile-label bg-gray">Processo Seletivo</div></div>
+                    <div class="tile" onclick="abrirAleatorio('NEE')"><div class="tile-icon">♿</div><div class="tile-label bg-blue">NEE</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Avaliação Institucional')"><div class="tile-icon">📋</div><div class="tile-label bg-gray">Avaliação Institucional</div></div>
+
+                    <div class="tile" onclick="abrirAleatorio('Administração do Sistema')"><div class="tile-icon">⚙️</div><div class="tile-label bg-blue">Administração do Sistema</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Prog. de Atual. Pedagógica')"><div class="tile-icon">🗂️</div><div class="tile-label bg-gray">Prog. de Atual. Pedagógica</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Relações Internacionais')"><div class="tile-icon">🌍</div><div class="tile-label bg-gray">Relações Internacionais</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Instituto Metrópole Digital')"><div class="tile-icon"><strong>IMD</strong></div><div class="tile-label bg-gray">Instituto Metrópole Digital</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Ensino em Rede')"><div class="tile-icon">🔗</div><div class="tile-label bg-gray">Ensino em Rede</div></div>
+                </div>
+
+                <div class="section-title">Outros Sistemas</div>
+                <div class="modules-grid modules-grid-3">
+                    <div class="tile" onclick="abrirAleatorio('Administrativo')"><div class="tile-icon">💹</div><div class="tile-label bg-lightblue">Administrativo</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Recursos Humanos')"><div class="tile-icon">👥</div><div class="tile-label bg-lightblue">Recursos Humanos</div></div>
+                    <div class="tile" onclick="abrirAleatorio('SIGAdmin')"><div class="tile-icon">🛡️</div><div class="tile-label bg-lightblue">SIGAdmin</div></div>
+                </div>
+            </div>
+
+            <!-- COLUNA DIREITA: PORTAIS -->
+            <div>
+                <div class="section-title">Portais</div>
+                <div class="portals-grid">
+                    <div class="tile" onclick="abrirAleatorio('Portal do Docente')"><div class="tile-icon">👨‍🏫</div><div class="tile-label bg-darkgray">Portal do Docente</div></div>
+                    <div class="tile" onclick="abrirGraduacao()"><div class="tile-icon">👨‍🎓</div><div class="tile-label bg-darkgray">Portal do Discente</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Portal Coord. Lato Sensu')"><div class="tile-icon">👤</div><div class="tile-label bg-darkgray">Portal Coord. Lato Sensu</div></div>
+
+                    <div class="tile" onclick="abrirAleatorio('Portal Coord. Stricto Sensu')"><div class="tile-icon">👤</div><div class="tile-label bg-darkgray">Portal Coord. Stricto Sensu</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Portal Coord. Graduação')"><div class="tile-icon">👤</div><div class="tile-label bg-darkgray">Portal Coord. Graduação</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Portal Coord. Polo')"><div class="tile-icon">👤</div><div class="tile-label bg-darkgray">Portal Coord. Polo</div></div>
+
+                    <div class="tile" onclick="abrirAleatorio('Portal do Tutor')"><div class="tile-icon">🧑‍💻</div><div class="tile-label bg-darkgray">Portal do Tutor</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Portal do Professor Mediador')"><div class="tile-icon">🧑‍🏫</div><div class="tile-label bg-darkgray">Portal do Professor Mediador</div></div>
+                    <div class="tile" onclick="abrirAleatorio('CPDI')"><div class="tile-icon">🗂️</div><div class="tile-label bg-darkgray">CPDI</div></div>
+
+                    <div class="tile" onclick="abrirAleatorio('Portal da Reitoria')"><div class="tile-icon">🏛️</div><div class="tile-label bg-darkgray">Portal da Reitoria</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Relatórios de Gestão')"><div class="tile-icon">📊</div><div class="tile-label bg-darkgray">Relatórios de Gestão</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Portal do Concedente de Estágio')"><div class="tile-icon">🏢</div><div class="tile-label bg-darkgray">Portal do Concedente</div></div>
+
+                    <div class="tile" onclick="abrirAleatorio('Portal Coord. Ensino Rede')"><div class="tile-icon">🌐</div><div class="tile-label bg-darkgray">Portal Coord. Ensino Rede</div></div>
+                    <div class="tile" onclick="abrirAleatorio('Portal do Familiar')"><div class="tile-icon">👨‍👩‍👧</div><div class="tile-label bg-darkgray">Portal do Familiar</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL GRADUAÇÃO (DADOS EXATOS DO BANCO) -->
+    <div id="modalGraduacao" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>🎓 Graduação — Dados Acadêmicos do Discente</h3>
+                <button type="button" class="modal-close" onclick="fecharModal('modalGraduacao')">X Fechar</button>
+            </div>
+            <div class="modal-body">
+                <div class="student-banner">
+                    {% if aluno['foto'] %}
+                        <img src="{{ url_for('download_file', filename=aluno['foto']) }}" alt="Foto do Aluno">
+                    {% endif %}
+                    <div>
+                        <strong class="student-name">{{ aluno['nome'] }}</strong><br>
+                        <span><strong>Status:</strong> <span class="status-badge">APROVADO / CONCLUÍDO</span></span><br>
+                        <span><strong>Matrícula:</strong> {{ aluno['matricula'] }}</span>
+                    </div>
+                </div>
+
+                <table class="info-table">
+                    <tr><th>CPF</th><td>{{ aluno['cpf'] }}</td></tr>
+                    <tr><th>RG / Órgão</th><td>{{ aluno['rg'] }} - {{ aluno['orgao_rg'] }}</td></tr>
+                    <tr><th>Data de Nascimento</th><td>{{ aluno['data_nascimento'] }}</td></tr>
+                    <tr><th>Naturalidade</th><td>{{ aluno['naturalidade'] }}</td></tr>
+                    <tr><th>Curso</th><td>{{ aluno['curso'] }}</td></tr>
+                    <tr><th>Grau Acadêmico</th><td>{{ aluno['grau_academico'] }}</td></tr>
+                    <tr><th>Instituição de Ensino</th><td>{{ aluno['instituicao_ensino'] }}</td></tr>
+                    <tr><th>Período (Início / Conclusão)</th><td>{{ aluno['data_inicio'] }} até {{ aluno['data_conclusao'] }}</td></tr>
+                    <tr><th>Carga Horária</th><td>{{ aluno['carga_horaria'] }}</td></tr>
+                    <tr><th>Registro de Validação</th><td>{{ aluno['registro_validacao'] }}</td></tr>
+                </table>
+
+                <div class="doc-links">
+                    {% if aluno['diploma_frente'] %}
+                        <a class="doc-btn" href="{{ url_for('download_file', filename=aluno['diploma_frente']) }}" target="_blank">📄 Diploma (Frente)</a>
+                    {% endif %}
+                    {% if aluno['diploma_verso'] %}
+                        <a class="doc-btn" href="{{ url_for('download_file', filename=aluno['diploma_verso']) }}" target="_blank">📄 Diploma (Verso)</a>
+                    {% endif %}
+                    {% if aluno['certificado'] %}
+                        <a class="doc-btn" href="{{ url_for('visualizar_documento', aluno_id=aluno['id'], tipo_doc='certificado') }}" target="_blank">📜 Certificado</a>
+                    {% endif %}
+                    {% if aluno['historico'] %}
+                        <a class="doc-btn" href="{{ url_for('visualizar_documento', aluno_id=aluno['id'], tipo_doc='historico') }}" target="_blank">📊 Histórico Escolar</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL GENÉRICO (OPÇÕES ALEATÓRIAS VINCULADAS AO ALUNO) -->
+    <div id="modalAleatorio" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="tituloAleatorio">Módulo SIGAA</h3>
+                <button type="button" class="modal-close" onclick="fecharModal('modalAleatorio')">X Fechar</button>
+            </div>
+            <div class="modal-body" id="corpoAleatorio"></div>
+        </div>
+    </div>
+
+    <script>
+        const appData = document.getElementById('sigaaApp').dataset;
+
+        function abrirGraduacao() {
+            document.getElementById('modalGraduacao').classList.add('active');
+        }
+
+        function fecharModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        function abrirAleatorio(modulo) {
+            const protocolos = ['2027.1.04892', '2026.2.11904', '2027.1.88310', '2027.1.73215'];
+            const situacoes = ['REGULAR / ATIVO', 'NADA CONSTA', 'SEM PENDÊNCIAS', 'VERIFICADO'];
+            const mensagens = [
+                'Nenhuma pendência localizada para o vínculo acadêmico atual.',
+                'Consulta realizada com sucesso na base integrada SIGAA/UFPE.',
+                'Não há solicitações em aberto neste módulo no período vigente.',
+                'Acesso registrado em conformidade com os dados do discente.'
+            ];
+
+            const proto = protocolos[Math.floor(Math.random() * protocolos.length)];
+            const sit = situacoes[Math.floor(Math.random() * situacoes.length)];
+            const msg = mensagens[Math.floor(Math.random() * mensagens.length)];
+
+            document.getElementById('tituloAleatorio').innerText = 'SIGAA — ' + modulo;
+            document.getElementById('corpoAleatorio').innerHTML = `
+                <p><strong>Discente:</strong> ${appData.nome} (CPF: ${appData.cpf})</p>
+                <p><strong>Matrícula vinculada:</strong> ${appData.matricula}</p>
+                <table class="info-table">
+                    <tr><th>Módulo Consultado</th><td>${modulo}</td></tr>
+                    <tr><th>Protocolo da Consulta</th><td>${proto}</td></tr>
+                    <tr><th>Situação</th><td><span class="status-badge">${sit}</span></td></tr>
+                    <tr><th>Observação</th><td>${msg}</td></tr>
+                </table>
+            `;
+            document.getElementById('modalAleatorio').classList.add('active');
+        }
+    </script>
+{% endif %}
+
+</body>
+</html>
